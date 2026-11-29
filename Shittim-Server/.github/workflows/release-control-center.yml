@@ -1,0 +1,51 @@
+name: Release Control Center
+
+# Builds and publishes the Shittim Control Center desktop app to GitHub Releases
+# via electron-builder, which also produces the `latest.yml` update feed that the
+# app's electron-updater reads to self-update. Running this from a GitHub-hosted
+# runner uploads the (~80 MB) installers from GitHub's own network, avoiding the
+# ECONNRESET/TLS drops that interrupt large uploads from a local machine.
+#
+# Usage:
+#   1. Bump "version" in ShittimControlCenter/package.json and commit/push it
+#      (electron-updater compares this semver to decide an update is available;
+#      use valid semver - no leading zeros, e.g. 2026.7.28 not 2026.07.28).
+#   2. Actions tab -> "Release Control Center" -> Run workflow.
+#   3. The release goes LIVE immediately when the workflow finishes
+#      (publish.releaseType is "release", not electron-builder's draft default) -
+#      installed apps will start picking it up on their next launch, so only run
+#      this on a commit you're happy to ship.
+#
+# Note: the NSIS "Setup" (installed) build self-updates in place; portable users
+# get an update notice with a link to the download page.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ShittimControlCenter
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build & publish to GitHub Releases
+        env:
+          # electron-builder reads GH_TOKEN to publish; the built-in token has the
+          # contents:write permission granted above, so no PAT/secret is needed.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run publish

@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>蔚蓝档案 · 沙勒辅助面板</title>
+<style>
+  :root {
+    --font-ui: "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --font-num: "Bahnschrift", "Noto Sans SC", "MiSans", "Segoe UI", sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", monospace;
+
+    --bg: #EEF5FB;
+    --bg-soft: #F6FAFE;
+    --panel: #FFFFFF;
+    --panel-2: #F4F9FE;
+    --border: #CEE0EF;
+    --border-strong: #B8CFE2;
+    --bevel: #C0D3E4;
+
+    --navy: #1E3550;
+    --navy-deep: #15273E;
+    --navy-mid: #3E5B7A;
+    --muted: #6C86A2;
+
+    --cyan: #128AFA;
+    --cyan-bright: #2CC4FF;
+    --cyan-deep: #0B6CD1;
+    --cyan-tint: #E6F4FF;
+
+    --yellow: #FFE033;
+    --ok: #16B369;
+    --ok-deep: #0E8A4F;
+    --warn: #E5A010;
+    --danger: #E04455;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background:
+      linear-gradient(135deg, rgba(212, 234, 252, 0.55) 0%, transparent 26%),
+      linear-gradient(315deg, rgba(218, 237, 252, 0.55) 0%, transparent 24%),
+      var(--bg);
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.48;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==================== COMPACT SCHALE TOP BAR (STANDALONE & EMBEDDED) ==================== */
+  .top-shell {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(247, 251, 255, 0.96);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(24, 58, 96, 0.06);
+    backdrop-filter: blur(8px);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 10px clamp(14px, 2vw, 28px);
+    background:
+      linear-gradient(118deg, rgba(214, 236, 253, 0.72) 0%, rgba(235, 245, 253, 0.45) 26%, transparent 26.2%),
+      rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid #E2EEF8;
+  }
+
+  /* When embedded inside Launcher iframe, collapse duplicate header & merge tabs + account bar cleanly */
+  body.embedded header {
+    display: none;
+  }
+
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 8px clamp(14px, 2vw, 28px);
+    background: rgba(242, 248, 253, 0.94);
+    flex-wrap: wrap;
+  }
+
+  .embedded-account {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  body.embedded .embedded-account {
+    display: flex;
+  }
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    box-shadow: 0 1.5px 0 #C5D8E8;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 5px;
+    background: var(--yellow);
+    color: var(--navy-deep);
+    font-family: var(--font-num);
+    font-weight: 800;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    transform: skewX(-10deg);
+    box-shadow: 0 2px 0 rgba(196, 148, 0, 0.55);
+  }
+
+  .badge > span { transform: skewX(10deg); }
+
+  h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 0.02em;
+  }
+
+  .sub {
+    font-size: 11.8px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .account-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ==================== FORM CONTROLS ==================== */
+  select,
+  input[type="text"],
+  input[type="number"] {
+    height: 33px;
+    background: #FFFFFF;
+    color: var(--navy);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    outline: none;
+    box-shadow: inset 0 1px 2px rgba(24, 52, 84, 0.05);
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  input[type="number"] {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+  }
+
+  select:focus,
+  input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(18, 138, 250, 0.14);
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--cyan);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  /* ==================== BLUE ARCHIVE BEVELED BUTTONS ==================== */
+  button {
+    height: 33px;
+    padding: 0 13px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F5FAFE 100%);
+    color: var(--navy);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--bevel);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background .14s, border-color .14s, color .14s, transform .1s, box-shadow .1s, filter .14s;
+  }
+
+  button:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E7F4FF 100%);
+    border-color: #7DC4FA;
+    color: var(--cyan-deep);
+  }
+
+  button:active {
+    transform: translateY(1.5px);
+    box-shadow: 0 0.5px 0 var(--bevel);
+  }
+
+  button.primary {
+    background: linear-gradient(180deg, #3BC8FF 0%, #1493F8 55%, #0C79E2 100%);
+    border-color: #0B69C8;
+    color: #FFFFFF;
+    box-shadow: 0 2.5px 0 #0952A3, inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  button.primary:hover {
+    filter: brightness(1.05);
+    color: #FFFFFF;
+    border-color: #0B69C8;
+  }
+
+  button.primary:active {
+    box-shadow: 0 1px 0 #0952A3;
+  }
+
+  button.ok {
+    background: linear-gradient(180deg, #2FD487 0%, #15AC64 60%, #0E8E50 100%);
+    border-color: #0B7B45;
+    color: #FFFFFF;
+    box-shadow: 0 2.5px 0 #096438, inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  button.ok:hover {
+    filter: brightness(1.05);
+    color: #FFFFFF;
+    border-color: #0B7B45;
+  }
+
+  button.warn {
+    background: linear-gradient(180deg, #FFE866 0%, #F7C927 65%, #E6B308 100%);
+    border-color: #C99800;
+    color: var(--navy-deep);
+    box-shadow: 0 2.5px 0 #B58600, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  button.warn:hover {
+    filter: brightness(1.03);
+    color: var(--navy-deep);
+    border-color: #C99800;
+  }
+
+  button.danger {
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF1F3 100%);
+    border-color: #EBB5BD;
+    color: #C42B3C;
+    box-shadow: 0 2px 0 #E3B0B8;
+  }
+
+  button.danger:hover {
+    background: #FFE3E7;
+    border-color: var(--danger);
+    color: #A81E2E;
+  }
+
+  /* ==================== BLUE ARCHIVE SKEWED TABS ==================== */
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  nav.tabs button {
+    position: relative;
+    height: 31px;
+    padding: 0 14px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    color: var(--navy-mid);
+    font-size: 12.2px;
+    font-weight: 700;
+    transform: skewX(-10deg);
+    box-shadow: 0 2px 0 var(--bevel);
+  }
+
+  nav.tabs button > span {
+    display: inline-block;
+    transform: skewX(10deg);
+  }
+
+  nav.tabs button:hover {
+    background: var(--cyan-tint);
+    border-color: #90CAFA;
+    color: var(--navy);
+  }
+
+  nav.tabs button:active {
+    transform: skewX(-10deg) translateY(1px);
+  }
+
+  nav.tabs button.active {
+    background: linear-gradient(180deg, #274467 0%, #1C324C 100%);
+    border-color: #1A2F48;
+    color: #FFFFFF;
+    box-shadow: 0 2px 0 #102033, 0 4px 12px rgba(24, 48, 78, 0.22);
+  }
+
+  nav.tabs button.active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 2px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--yellow);
+  }
+
+  /* ==================== FLUID RESPONSIVE LAYOUT & CARDS ==================== */
+  main {
+    width: 100%;
+    max-width: min(2160px, 100%);
+    margin: 0 auto;
+    padding: clamp(12px, 1.3vw, 20px) clamp(14px, 2vw, 28px) 32px;
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .grid { display: grid; gap: clamp(12px, 1.2vw, 18px); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: clamp(13px, 1.2vw, 18px) clamp(14px, 1.4vw, 20px);
+    box-shadow: 0 2.5px 0 var(--bevel), 0 6px 18px rgba(20, 52, 86, 0.06);
+    min-width: 0;
+  }
+
+  .card h2 {
+    margin: 0 0 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #E7F0F7;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+  }
+
+  .card h2::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 34px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--yellow);
+  }
+
+  /* ==================== TOGGLES & FIELDS ==================== */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    background: var(--panel-2);
+    border: 1px solid #DCEAF6;
+    border-radius: 9px;
+    margin-bottom: 9px;
+  }
+
+  .toggle-title { font-weight: 800; font-size: 13.5px; color: var(--navy); }
+  .toggle-desc { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .switch input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #C7D7E6;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: .18s;
+  }
+
+  .slider:before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(18, 42, 70, 0.25);
+    transition: .18s;
+  }
+
+  .switch input:checked + .slider { background: var(--cyan); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+
+  .field-row label {
+    width: 108px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy-mid);
+    flex-shrink: 0;
+  }
+
+  .field-row input { flex: 1; min-width: 115px; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+
+  .toolbar input[type="text"] {
+    min-width: 220px;
+    flex: 1;
+    max-width: 380px;
+  }
+
+  /* ==================== CRISP LIGHT TABLES (VIEWPORT ADAPTIVE) ==================== */
+  .table-wrap {
+    max-height: clamp(320px, calc(100vh - 270px), 740px);
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #FFFFFF;
+  }
+
+  .table-wrap.raid-table {
+    max-height: clamp(300px, calc(100vh - 360px), 660px);
+  }
+
+  .armor-row {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 3px;
+  }
+
+  @media (max-width: 1180px) {
+    .armor-row { flex-wrap: wrap; }
+  }
+
+  @media (max-width: 1020px) {
+    nav.tabs button { padding: 0 11px; font-size: 11.8px; height: 29px; }
+    .field-row label { width: 92px; }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #E8F0F8;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: #E9F3FC;
+    color: var(--navy);
+    font-weight: 800;
+    font-size: 12px;
+    z-index: 2;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  tbody tr:nth-child(even) td { background: #FAFDFE; }
+  tbody tr:hover td { background: #EDF7FF; }
+  tr.active-row td { background: #E9FAF1 !important; }
+
+  td button {
+    height: 27px;
+    padding: 0 10px;
+    font-size: 11.8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* ==================== BLUE ARCHIVE PILLS & ARMOR TAGS ==================== */
+  .pill {
+    display: inline-block;
+    padding: 1.5px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #EBF3FA;
+    color: var(--navy-mid);
+    border: 1px solid #D4E4F2;
+    margin-right: 4px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pill.on { background: #E4F8EE; color: #0E7C48; border-color: #ADE4C7; }
+  .pill.fes { background: #FFF5D6; color: #A66E00; border-color: #F2D379; }
+  .pill.lim { background: #FFEAF4; color: #C12B72; border-color: #F4B9D6; }
+  .pill.armor-light { background: #FFE9EC; color: #C2283A; border-color: #F4B8C0; }
+  .pill.armor-heavy { background: #FFF4D9; color: #A86A00; border-color: #F2D28B; }
+  .pill.armor-special { background: #E5F3FF; color: #0B65C2; border-color: #AED5FA; }
+  .pill.armor-elastic { background: #F2EAFF; color: #6E32C2; border-color: #D2B8F8; }
+
+  /* ==================== NOTICES ==================== */
+  .notice {
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 12.2px;
+    background: #FFFFFF;
+    border: 1px solid #BFE0FA;
+    border-left: 4px solid var(--cyan);
+    color: var(--navy-mid);
+    margin-bottom: 13px;
+    line-height: 1.55;
+    box-shadow: 0 2px 8px rgba(18, 138, 250, 0.06);
+  }
+
+  .notice strong { color: var(--navy); }
+
+  .notice.warn {
+    background: #FFFDF5;
+    border-color: #F2D68A;
+    border-left: 4px solid var(--warn);
+    color: #78550A;
+  }
+
+  .ticket-grid {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .ticket-grid button {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  /* ==================== CONSOLE OUTPUT ==================== */
+  pre.console-out {
+    background: #142334;
+    border: 2px solid #FFFFFF;
+    outline: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    color: #E2EEF9;
+    box-shadow: 0 3px 12px rgba(18, 46, 78, 0.12);
+  }
+
+  /* ==================== TOAST ==================== */
+  #toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: rgba(24, 46, 74, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    border-left: 4px solid var(--cyan-bright);
+    color: #FFFFFF;
+    box-shadow: 0 12px 30px rgba(12, 34, 62, 0.34);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: .2s ease;
+    z-index: 100;
+    max-width: 440px;
+  }
+
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.err { border-left-color: var(--danger); color: #FFD8DC; }
+
+  /* ==================== REFINED INSET PILL SCROLLBARS ==================== */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(114, 158, 200, 0.42);
+    border: 2.5px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+    transition: background .15s;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(18, 138, 250, 0.74);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: rgba(11, 108, 209, 0.92);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  pre.console-out::-webkit-scrollbar-thumb {
+    background: rgba(112, 198, 255, 0.36);
+    border: 2.5px solid transparent;
+    background-clip: content-box;
+  }
+
+  pre.console-out::-webkit-scrollbar-thumb:hover {
+    background: rgba(44, 196, 255, 0.72);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+</style>
+</head>
+<body>
+<div class="top-shell">
+  <header>
+    <div class="brand">
+      <span class="badge"><span>SCHALE</span></span>
+      <div>
+        <h1>沙勒辅助面板</h1>
+        <div class="sub" id="server-meta">正在连接后台服务...</div>
+      </div>
+    </div>
+    <div class="account-bar" id="standaloneAccountBar">
+      <label for="account-select" class="sub">当前老师存档:</label>
+      <select id="account-select"></select>
+      <button onclick="refreshAll()">刷新状态</button>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <nav class="tabs">
+      <button class="active" data-tab="resources"><span>资源与无限开关</span></button>
+      <button data-tab="raids"><span>总力战 &amp; 大决战</span></button>
+      <button data-tab="events"><span>往期活动 &amp; 赛季</span></button>
+      <button data-tab="recruits"><span>往期招募池 &amp; 爆率</span></button>
+      <button data-tab="cashshop"><span>礼包 &amp; 招募券</span></button>
+      <button data-tab="students"><span>学生 / 物品 / 邮件</span></button>
+      <button data-tab="console"><span>指令终端</span></button>
+    </nav>
+    <!-- Compact account + meta controls moved here automatically when embedded in Launcher iframe -->
+    <div class="embedded-account" id="embeddedAccountSlot">
+      <span class="meta-chip" id="embeddedMetaChip">加载中...</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- TAB 1: 资源与开关 -->
+  <section id="tab-resources" class="tab-pane active">
+    <div class="notice">
+      <strong>即时生效提示：</strong>无限开关、信用点、青辉石、体力、礼包和学生/物品修改均立即写入存档，在游戏内切换界面（如进出咖啡厅、商店或任务）即可刷新显示。
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>核心无限开关</h2>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">无限体力（不消耗 AP + 自动维持 999）</div>
+            <div class="toggle-desc">刷图、扫荡、挑战活动关卡不扣除体力，领取体力时不会溢出塞满邮箱。</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tg-infinite-ap" onchange="saveToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">常规 / 活动 / 神名商店无限制购买</div>
+            <div class="toggle-desc">解除常规商店、神名文字商店、活动商店及体力兑换的次数与单次上限。</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tg-unlimited-shop" onchange="saveToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">付费商店无限制直购</div>
+            <div class="toggle-desc">游戏内点击任意礼包、青辉石、月卡或战令均可直接到账且不限购买次数。</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tg-unlimited-cash" onchange="saveToggles()"><span class="slider"></span></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button class="primary" onclick="quickPreset('rich')">一键全资源拉满</button>
+          <button class="ok" onclick="resetShopLimits()">清空已购次数记录</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>货币、神名文字与等级 <span class="sub" id="acc-summary"></span></h2>
+        <div class="field-row">
+          <label>体力 (AP)</label>
+          <input type="number" id="cur-ActionPoint" min="0" />
+          <button onclick="setSingleCurrency('ActionPoint', 999)">补满 999</button>
+        </div>
+        <div class="field-row">
+          <label>信用货币</label>
+          <input type="number" id="cur-Gold" min="0" />
+          <button onclick="setSingleCurrency('Gold', 999999999)">9.9 亿</button>
+        </div>
+        <div class="field-row">
+          <label>免费青辉石</label>
+          <input type="number" id="cur-GemBonus" min="0" />
+          <button onclick="setSingleCurrency('GemBonus', 9999999)">999 万</button>
+        </div>
+        <div class="field-row">
+          <label>付费青辉石</label>
+          <input type="number" id="cur-GemPaid" min="0" />
+          <button onclick="setSingleCurrency('GemPaid', 9999999)">999 万</button>
+        </div>
+        <div class="field-row">
+          <label>神名文字</label>
+          <input type="number" id="item-Eligma" min="0" />
+          <button onclick="setEligma(parseInt(document.getElementById('item-Eligma').value||'0',10))">应用</button>
+          <button class="ok" onclick="setEligma(99999)">99999</button>
+        </div>
+        <div class="field-row">
+          <label>熟练证书</label>
+          <input type="number" id="cur-MasterCoin" min="0" />
+          <button onclick="setSingleCurrency('MasterCoin', 999999)">99 万</button>
+        </div>
+        <div class="field-row">
+          <label>战术对抗赛票</label>
+          <input type="number" id="cur-ArenaTicket" min="0" />
+          <button onclick="setSingleCurrency('ArenaTicket', 99)">99</button>
+        </div>
+        <div class="field-row">
+          <label>总力战入场票</label>
+          <input type="number" id="cur-RaidTicket" min="0" />
+          <button onclick="setSingleCurrency('RaidTicket', 99)">99</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button class="primary" onclick="saveAllCurrencies()">保存全部资源（含神名文字）</button>
+        </div>
+        <hr style="border:none;border-top:1px solid #E5EFF8;margin:13px 0;">
+        <div class="field-row" style="margin-bottom:0;">
+          <label>老师等级 (Lv)</label>
+          <input type="number" id="acc-level" min="1" max="200" />
+          <button onclick="saveAccountLevel()">应用等级</button>
+          <button class="ok" onclick="document.getElementById('acc-level').value=90;saveAccountLevel()">满级 90</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 总力战 & 大决战 -->
+  <section id="tab-raids" class="tab-pane">
+    <div class="notice">
+      <strong>即时生效提示：</strong>切换总力战、大决战、综合战术考试或制约解除决战赛季后<strong>无需重启游戏</strong>，退出再重新进入对应大厅即可切换到所选首领与赛季（自动解锁全部难度）。
+    </div>
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <h2>总力战 (Total Assault) <span class="sub" id="raid-total-cur">当前: -</span></h2>
+        <div class="toolbar">
+          <select id="raid-total-select" style="flex:1;min-width:210px;"></select>
+          <button class="primary" onclick="switchRaidFromSelect('total', 'raid-total-select')">切换赛季</button>
+          <button class="ok" onclick="setSingleCurrency('RaidTicket', 99)">补票 99</button>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="raid-total-search" placeholder="搜索总力战首领 / 地形 / 装甲 / 赛季号..." oninput="renderRaidTables()" />
+        </div>
+        <div class="table-wrap raid-table">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:62px;">赛季</th>
+                <th>首领</th>
+                <th style="width:68px;">地形</th>
+                <th style="width:90px;">装甲</th>
+                <th style="width:94px;">日期</th>
+                <th style="width:82px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="raid-total-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>大决战 (Grand Assault) <span class="sub" id="raid-grand-cur">当前: -</span></h2>
+        <div class="toolbar">
+          <select id="raid-grand-select" style="flex:1;min-width:210px;"></select>
+          <button class="primary" onclick="switchRaidFromSelect('grand', 'raid-grand-select')">切换赛季</button>
+          <button class="ok" onclick="refillGrandTickets()">补票 99</button>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="raid-grand-search" placeholder="搜索大决战首领 / 地形 / 装甲 / 赛季号..." oninput="renderRaidTables()" />
+        </div>
+        <div class="table-wrap raid-table">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:62px;">赛季</th>
+                <th>首领</th>
+                <th style="width:68px;">地形</th>
+                <th>三色装甲</th>
+                <th style="width:94px;">日期</th>
+                <th style="width:82px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="raid-grand-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>综合战术考试 (JFD) &amp; 制约解除决战 (FRR)</h2>
+      <div class="grid grid-2">
+        <div class="toggle-row" style="flex-direction:column;align-items:stretch;margin-bottom:0;">
+          <div class="toggle-title">综合战术考试 (JFD) <span class="sub" id="raid-drill-cur">当前: -</span></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <select id="raid-drill-select" style="flex:1;"></select>
+            <button class="primary" onclick="switchRaidFromSelect('drill', 'raid-drill-select')">切换</button>
+          </div>
+        </div>
+        <div class="toggle-row" style="flex-direction:column;align-items:stretch;margin-bottom:0;">
+          <div class="toggle-title">制约解除决战 (FRR) <span class="sub" id="raid-final-cur">当前: -</span></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <select id="raid-final-select" style="flex:1;"></select>
+            <button class="primary" onclick="switchRaidFromSelect('final', 'raid-final-select')">切换</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 往期活动 -->
+  <section id="tab-events" class="tab-pane">
+    <div class="notice warn">
+      <strong>往期活动生效说明：</strong>勾选活动并点击「应用活动排期」后，后台会自动同步客户端活动数据；<strong>请重启一次游戏</strong>即可在大厅右侧看到所选往期活动。建议先关闭游戏再保存。
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h2>往期活动排期管理 <span class="sub" id="events-count"></span></h2>
+      <div class="toolbar">
+        <input type="text" id="ev-search" placeholder="搜索活动名称 / ID / UP学生..." oninput="renderEvents()" />
+        <label style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--navy-mid);">
+          <input type="checkbox" id="ev-only-enabled" onchange="renderEvents()"> 仅看已启用
+        </label>
+        <button class="primary" onclick="applyEventSchedule()">应用活动排期</button>
+        <button class="warn" onclick="clearEventSchedule()">还原默认排期</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:46px;">启用</th>
+              <th style="width:76px;">ID</th>
+              <th>活动名称</th>
+              <th>UP 学生</th>
+              <th style="width:70px;">关卡数</th>
+              <th style="width:170px;">原开放时间</th>
+              <th style="width:140px;">快捷操作</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>往期赛季快捷切换</h2>
+      <div class="grid grid-2" id="seasons-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 往期招募池 -->
+  <section id="tab-recruits" class="tab-pane">
+    <div class="notice warn">
+      <strong>全卡池上架说明：</strong>点击上架并写入卡池排期后<strong>重启一次游戏</strong>即可在招募页看到所选卡池；需要专用票券的保证/选择池，可在「礼包 &amp; 招募券」页一键发至游戏邮箱实时领取。
+    </div>
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <h2>抽卡概率覆盖（即时生效）</h2>
+        <div class="field-row"><label>三星 SSR (%)</label><input type="number" id="gacha-ssr" step="0.1" min="0" max="100" value="3"></div>
+        <div class="field-row"><label>二星 SR (%)</label><input type="number" id="gacha-sr" step="0.1" min="0" max="100" value="18.5"></div>
+        <div class="field-row"><label>一星 R (%)</label><input type="number" id="gacha-r" step="0.1" min="0" max="100" value="78.5"></div>
+        <div class="field-row"><label>必出学生 ID</label><input type="number" id="gacha-guaranteed" placeholder="留空或 0 表示关闭" /></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="primary" onclick="saveGachaConfig(false)">保存自定义概率</button>
+          <button class="ok" onclick="document.getElementById('gacha-ssr').value=100;document.getElementById('gacha-sr').value=0;document.getElementById('gacha-r').value=0;saveGachaConfig(false)">100% 全彩</button>
+          <button class="warn" onclick="saveGachaConfig(true)">还原默认概率</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>卡池一键上架管理</h2>
+        <div class="sub" id="recruits-selected-info" style="margin-bottom:12px;line-height:1.6;">加载中...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="ok" onclick="enableAllRecruits(false)">一键上架全部可玩卡池（推荐）</button>
+          <button class="primary" onclick="applyRecruitSchedule()">应用当前勾选卡池</button>
+          <button onclick="enableAllRecruits(true)">上架全部卡池（含重复）</button>
+          <button class="warn" onclick="clearRecruitSchedule()">还原默认卡池</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>全部历史招募池 <span class="sub" id="recruits-count"></span></h2>
+      <div class="toolbar">
+        <input type="text" id="rec-search" placeholder="搜索卡池标题 / 学生名 / 卡池 ID..." oninput="renderRecruits()" />
+        <select id="rec-cat" onchange="renderRecruits()">
+          <option value="">全部分类</option>
+          <option value="FesGacha">庆典 FES 池</option>
+          <option value="LimitedGacha">限定池</option>
+          <option value="PickupGacha">特选 UP 池</option>
+          <option value="SelectPickupFesGacha">自选 FES / 回忆池</option>
+          <option value="SelectPickupLimitedGacha">安可限定自选池</option>
+          <option value="SelectPickupGacha">档案自选池</option>
+          <option value="GlobalSpecialGacha">StartDash / ★3选择池</option>
+          <option value="TicketGacha">★3保证票券池</option>
+        </select>
+        <label style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--navy-mid);">
+          <input type="checkbox" id="rec-only-enabled" onchange="renderRecruits()"> 仅看已上架
+        </label>
+        <label style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--navy-mid);">
+          <input type="checkbox" id="rec-only-recommended" onchange="renderRecruits()"> 仅看推荐
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:46px;">上架</th>
+              <th style="width:90px;">卡池 ID</th>
+              <th style="width:140px;">类型</th>
+              <th>卡池名称 / 标题</th>
+              <th>UP / 展示学生</th>
+              <th style="width:170px;">原开放时间</th>
+            </tr>
+          </thead>
+          <tbody id="recruits-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: 礼包与招募券 -->
+  <section id="tab-cashshop" class="tab-pane">
+    <div class="notice">
+      <strong>实时到账说明：</strong>发送 <strong>913000003（[特別] 慶典★3學生選擇券）</strong>、特殊招募券或付费礼包时，<strong>默认发到游戏邮箱</strong>——返回大厅点击邮箱红点领取即可立即生效，无需重登！
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h2>庆典★3选择券 &amp; 全部特殊保证招募券</h2>
+      <div class="toolbar">
+        <label class="sub">发放份数:</label>
+        <input type="number" id="st-count" value="1" min="1" max="100" style="width:76px;" />
+        <button class="primary" onclick="grantSpecialTicket(913000003, '[特別] 慶典★3學生選擇券', true)">发到邮箱：庆典★3选择券 (913000003)</button>
+        <button onclick="grantSpecialTicket(913000003, '[特別] 慶典★3學生選擇券', false)">仅写背包（需重登）</button>
+      </div>
+      <div class="ticket-grid">
+        <button onclick="grantSpecialTicket(911000000, 'StartDash 票券 I', true)">StartDash I</button>
+        <button onclick="grantSpecialTicket(911000001, 'StartDash ★3 保證招募票券 II', true)">StartDash II</button>
+        <button onclick="grantSpecialTicket(912000003, '★3 學生選擇券', true)">★3选择券 I</button>
+        <button onclick="grantSpecialTicket(913000002, '★3 學生選擇券 II', true)">★3选择券 II</button>
+        <button onclick="grantSpecialTicket(912000004, '★3學生選擇券 III', true)">★3选择券 III</button>
+        <button onclick="grantSpecialTicket(912000101, '檔案★3學生選擇券', true)">档案★3选择券</button>
+        <button onclick="grantSpecialTicket(90016103, '★3學生保證10次票券(PC專用)', true)">PC专用★3保证券</button>
+        <button onclick="grantSpecialTicket(90008201, '★3特別學生1次招募票券', true)">特别★3保证券</button>
+        <button onclick="grantSpecialTicket(90006600, '屬性★3保證10次票券', true)">属性★3 10连券</button>
+        <button onclick="grantSpecialTicket(90006700, '學園組別★3保證10次票券', true)">学园A/B/C 10连券</button>
+        <button onclick="grantSpecialTicket(90008300, '爆炸★3 1次招募票券', true)">爆炸★3券</button>
+        <button onclick="grantSpecialTicket(90008301, '貫穿★3 1次招募票券', true)">贯穿★3券</button>
+        <button onclick="grantSpecialTicket(90008302, '神秘★3 1次招募票券', true)">神秘★3券</button>
+        <button onclick="grantSpecialTicket(90008303, '振動★3 1次招募票券', true)">振动★3券</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>付费礼包目录（一键发到邮箱 / 直发）</h2>
+      <div class="toolbar">
+        <input type="text" id="cs-search" placeholder="搜索礼包名 / 内容 / ID..." onkeydown="if(event.key==='Enter')loadCashShop()" />
+        <label class="sub">份数:</label>
+        <input type="number" id="cs-count" value="1" min="1" max="100" style="width:74px;" />
+        <label style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--navy-mid);">
+          <input type="checkbox" id="cs-send-mail" checked> 发到游戏邮箱（实时到账）
+        </label>
+        <button class="primary" onclick="loadCashShop()">搜索</button>
+        <button class="ok" onclick="runGmCommand('unlockbattlepass')">一键解锁全部战令</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:80px;">ID</th>
+              <th style="width:110px;">分类</th>
+              <th>礼包名称</th>
+              <th>包含物品</th>
+              <th style="width:100px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="cashshop-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: 学生与物品 -->
+  <section id="tab-students" class="tab-pane">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>全学生 &amp; 练度快捷操作</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="primary" onclick="runGmCommand('unlockall')">解锁全学生 / 道具 / 家具</button>
+          <button class="ok" onclick="runGmCommand('max')">全员一键满练度</button>
+          <button onclick="runGmCommand('giveall')">全物品材料发放</button>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="stu-search" placeholder="搜索学生名 / ID..." onkeydown="if(event.key==='Enter')loadStudents()" />
+          <button class="primary" onclick="loadStudents()">搜索学生</button>
+        </div>
+        <div class="table-wrap" style="max-height:380px;">
+          <table>
+            <thead><tr><th style="width:74px;">ID</th><th>学生名</th><th style="width:58px;">星级</th><th style="width:210px;">操作</th></tr></thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>物品搜索派发</h2>
+        <div class="toolbar">
+          <input type="text" id="item-search" placeholder="搜索物品名 / ID（如 913000003 / 招募券 / 神名）..." onkeydown="if(event.key==='Enter')loadItems()" />
+          <input type="number" id="item-amount" value="1" min="1" style="width:86px;" />
+          <button class="primary" onclick="loadItems()">搜索</button>
+        </div>
+        <div class="toolbar" style="margin-top:-4px;">
+          <label style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--navy-mid);">
+            <input type="checkbox" id="item-send-mail" checked> 发到游戏邮箱（返回大厅点红点领取即实时生效）
+          </label>
+        </div>
+        <div class="table-wrap" style="max-height:404px;">
+          <table>
+            <thead><tr><th style="width:94px;">ID</th><th>物品名称</th><th style="width:90px;">操作</th></tr></thead>
+            <tbody id="items-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: 指令终端 -->
+  <section id="tab-console" class="tab-pane">
+    <div class="card">
+      <h2>沙勒指令终端</h2>
+      <div class="toolbar">
+        <input type="text" id="gm-cmd" placeholder="输入指令，例如: help / unlockall / max / currency add Gem 100000" onkeydown="if(event.key==='Enter')execGmInput()" />
+        <button class="primary" onclick="execGmInput()">执行指令</button>
+        <button onclick="runGmCommand('help')">查看指令帮助</button>
+      </div>
+      <pre class="console-out" id="gm-output">等待执行指令...</pre>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+// Detect embedded launcher iframe and move account selector into single unified tab bar (zero duplicate top header!)
+if (window.self !== window.top) {
+  document.body.classList.add('embedded');
+  const slot = document.getElementById('embeddedAccountSlot');
+  const bar = document.getElementById('standaloneAccountBar');
+  if (slot && bar) {
+    while (bar.firstChild) slot.appendChild(bar.firstChild);
+  }
+}
+
+let stateData = null;
+let raidsData = null;
+let allEvents = [];
+let selectedEvents = new Set();
+let allRecruits = [];
+let selectedRecruits = new Set();
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.className = '', 3200);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) throw new Error(data.error || data.message || text || `HTTP ${res.status}`);
+  return data;
+}
+
+function currentUid() {
+  return parseInt(document.getElementById('account-select').value || '0', 10);
+}
+
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'raids') loadRaids();
+    if (btn.dataset.tab === 'events' && allEvents.length === 0) { loadEvents(); loadSeasons(); }
+    if (btn.dataset.tab === 'recruits' && allRecruits.length === 0) { loadRecruits(); loadGachaConfig(); }
+    if (btn.dataset.tab === 'cashshop') loadCashShop();
+    if (btn.dataset.tab === 'students') { loadStudents(); loadItems(); }
+  });
+});
+
+async function refreshAll() {
+  try {
+    stateData = await api('/api/trainer/state');
+    const metaText = `版本 ${stateData.gameVersion} · 活动 ${stateData.enabledEventsCount} · 卡池 ${stateData.enabledRecruitsCount}`;
+    document.getElementById('server-meta').textContent = metaText;
+    const chip = document.getElementById('embeddedMetaChip');
+    if (chip) chip.textContent = metaText;
+    document.getElementById('tg-infinite-ap').checked = !!stateData.infiniteAp;
+    document.getElementById('tg-unlimited-shop').checked = !!stateData.unlimitedShop;
+    document.getElementById('tg-unlimited-cash').checked = !!stateData.unlimitedCashShop;
+
+    const sel = document.getElementById('account-select');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    for (const acc of stateData.accounts) {
+      const opt = document.createElement('option');
+      opt.value = acc.serverId;
+      opt.textContent = `[UID ${acc.serverId}] ${acc.nickname || 'Sensei'} (Lv.${acc.level})`;
+      sel.appendChild(opt);
+    }
+    if (prev && stateData.accounts.some(a => String(a.serverId) === prev)) sel.value = prev;
+    else if (stateData.selectedAccountId && stateData.accounts.some(a => a.serverId === stateData.selectedAccountId)) sel.value = String(stateData.selectedAccountId);
+    sel.onchange = fillAccountPanel;
+    fillAccountPanel();
+  } catch (e) {
+    toast('加载后台状态失败: ' + e.message, true);
+  }
+}
+
+function fillAccountPanel() {
+  if (!stateData) return;
+  const uid = currentUid();
+  const acc = stateData.accounts.find(a => a.serverId === uid);
+  if (!acc) return;
+  document.getElementById('acc-summary').textContent =
+    `UID ${acc.serverId} · 青辉石 ${(acc.currencies.Gem || 0).toLocaleString()} · 神名文字 ${(acc.eligma || 0).toLocaleString()}`;
+  document.getElementById('acc-level').value = acc.level;
+  const eligmaInput = document.getElementById('item-Eligma');
+  if (eligmaInput) eligmaInput.value = acc.eligma ?? 0;
+  for (const key of ['ActionPoint', 'Gold', 'GemBonus', 'GemPaid', 'MasterCoin', 'ArenaTicket', 'RaidTicket']) {
+    const el = document.getElementById('cur-' + key);
+    if (el) el.value = acc.currencies[key] ?? 0;
+  }
+  if (raidsData) loadRaids();
+}
+
+async function saveToggles() {
+  try {
+    const res = await api('/api/trainer/toggles', {
+      method: 'POST',
+      body: JSON.stringify({
+        accountServerId: currentUid(),
+        infiniteAp: document.getElementById('tg-infinite-ap').checked,
+        unlimitedShop: document.getElementById('tg-unlimited-shop').checked,
+        unlimitedCashShop: document.getElementById('tg-unlimited-cash').checked,
+      })
+    });
+    toast(`开关已保存：无限体力=${res.infiniteAp ? '开' : '关'}，无限商店=${res.unlimitedShop ? '开' : '关'}，付费直购=${res.unlimitedCashShop ? '开' : '关'}`);
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function setSingleCurrency(key, val) {
+  document.getElementById('cur-' + key).value = val;
+  await saveCurrenciesObj({ [key]: val });
+}
+
+async function saveAllCurrencies() {
+  const payload = {};
+  for (const key of ['ActionPoint', 'Gold', 'GemBonus', 'GemPaid', 'MasterCoin', 'ArenaTicket', 'RaidTicket']) {
+    payload[key] = parseInt(document.getElementById('cur-' + key).value || '0', 10);
+  }
+  const eligmaVal = parseInt(document.getElementById('item-Eligma').value || '0', 10);
+  try {
+    await api('/api/trainer/currency/batch', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), currencies: payload })
+    });
+    await api('/api/trainer/eligma', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), amount: eligmaVal, setExact: true })
+    });
+    toast('全部资源与神名文字已保存（游戏内切换界面生效）');
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function setEligma(amount, setExact = true) {
+  try {
+    const el = document.getElementById('item-Eligma');
+    if (setExact && el) el.value = amount;
+    const r = await api('/api/trainer/eligma', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), amount, setExact })
+    });
+    toast(`神名文字已设为 ${r.stackCount.toLocaleString()}（游戏内切换界面生效）`);
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function giveStudentEleph(characterId, studentName, amount = 500) {
+  try {
+    const r = await api('/api/trainer/eligma', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), characterId, amount, setExact: false })
+    });
+    toast(`已发放 ${studentName} 的神名文字 ×${amount}（当前 ${r.stackCount}）`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function quickPreset(kind) {
+  if (kind === 'rich') {
+    try {
+      await api('/api/trainer/currency/batch', {
+        method: 'POST',
+        body: JSON.stringify({
+          accountServerId: currentUid(),
+          currencies: {
+            ActionPoint: 999,
+            Gold: 999999999,
+            GemBonus: 9999999,
+            GemPaid: 9999999,
+            MasterCoin: 999999,
+            ArenaTicket: 99,
+            RaidTicket: 99,
+            EliminateTicketA: 99,
+            EliminateTicketB: 99,
+            EliminateTicketC: 99,
+            EliminateTicketD: 99
+          }
+        })
+      });
+      await api('/api/trainer/eligma', {
+        method: 'POST',
+        body: JSON.stringify({ accountServerId: currentUid(), amount: 99999, setExact: true })
+      });
+      toast('已一键拉满全部资源（含 99999 神名文字与总力/大决战票）');
+      await refreshAll();
+    } catch (e) { toast(e.message, true); }
+  }
+}
+
+async function refillGrandTickets() {
+  await saveCurrenciesObj({
+    EliminateTicketA: 99,
+    EliminateTicketB: 99,
+    EliminateTicketC: 99,
+    EliminateTicketD: 99
+  });
+}
+
+function armorPillClass(raw) {
+  switch (raw) {
+    case 'LightArmor': return 'armor-light';
+    case 'HeavyArmor': return 'armor-heavy';
+    case 'Unarmed': return 'armor-special';
+    case 'ElasticArmor': return 'armor-elastic';
+    default: return '';
+  }
+}
+
+async function loadRaids() {
+  try {
+    raidsData = await api('/api/trainer/raids?uid=' + currentUid());
+    renderRaidControls();
+    renderRaidTables();
+  } catch (e) { toast('加载总力战/大决战列表失败: ' + e.message, true); }
+}
+
+function renderRaidControls() {
+  if (!raidsData) return;
+  const cur = raidsData.current || {};
+  const fillSelect = (id, list, curVal, fmt) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = list.map(s =>
+      `<option value="${s.seasonId}" ${s.seasonId === curVal ? 'selected' : ''}>${esc(fmt(s))}</option>`
+    ).join('');
+  };
+
+  fillSelect('raid-total-select', raidsData.total || [], cur.total,
+    s => `[S${s.seasonId}] ${s.bossName} · ${s.terrain} · ${s.armor} (${(s.start || '').slice(0, 10)})`);
+  fillSelect('raid-grand-select', raidsData.grand || [], cur.grand,
+    s => `[S${s.seasonId}] ${s.bossName} · ${s.terrain} · ${(s.armors || []).map(a => a.label).join('/')} (${(s.start || '').slice(0, 10)})`);
+  fillSelect('raid-drill-select', raidsData.drill || [], cur.drill,
+    s => `[S${s.seasonId}] ${s.bossName} (${(s.start || '').slice(0, 10)})`);
+  fillSelect('raid-final-select', raidsData.final || [], cur.final,
+    s => `[S${s.seasonId}] ${s.bossName} · ${s.terrain || '-'} (${(s.start || '').slice(0, 10)})`);
+
+  const curTotal = (raidsData.total || []).find(x => x.seasonId === cur.total);
+  const curGrand = (raidsData.grand || []).find(x => x.seasonId === cur.grand);
+  const curDrill = (raidsData.drill || []).find(x => x.seasonId === cur.drill);
+  const curFinal = (raidsData.final || []).find(x => x.seasonId === cur.final);
+
+  document.getElementById('raid-total-cur').textContent =
+    curTotal ? `当前 S${curTotal.seasonId}: ${curTotal.bossName} (${curTotal.terrain} / ${curTotal.armor})` : `当前 S${cur.total || '-'}`;
+  document.getElementById('raid-grand-cur').textContent =
+    curGrand ? `当前 S${curGrand.seasonId}: ${curGrand.bossName} (${curGrand.terrain})` : `当前 S${cur.grand || '-'}`;
+  document.getElementById('raid-drill-cur').textContent =
+    curDrill ? `当前 S${curDrill.seasonId}: ${curDrill.bossName}` : `当前 S${cur.drill || '-'}`;
+  document.getElementById('raid-final-cur').textContent =
+    curFinal ? `当前 S${curFinal.seasonId}: ${curFinal.bossName}` : `当前 S${cur.final || '-'}`;
+}
+
+function renderRaidTables() {
+  if (!raidsData) return;
+  const cur = raidsData.current || {};
+
+  const qt = (document.getElementById('raid-total-search')?.value || '').trim().toLowerCase();
+  const totalRows = (raidsData.total || []).filter(s => {
+    if (!qt) return true;
+    return String(s.seasonId).includes(qt) ||
+      (s.bossName || '').toLowerCase().includes(qt) ||
+      (s.bossGroup || '').toLowerCase().includes(qt) ||
+      (s.terrain || '').toLowerCase().includes(qt) ||
+      (s.armor || '').toLowerCase().includes(qt);
+  });
+  const tbTotal = document.getElementById('raid-total-tbody');
+  if (tbTotal) {
+    tbTotal.innerHTML = totalRows.map(s => {
+      const isCur = s.seasonId === cur.total;
+      return `
+        <tr class="${isCur ? 'active-row' : ''}">
+          <td><strong>S${s.seasonId}</strong></td>
+          <td><strong>${esc(s.bossName)}</strong> ${isCur ? '<span class="pill on">当前</span>' : ''}<div class="sub">${esc(s.bossGroup)}</div></td>
+          <td>${esc(s.terrain)}</td>
+          <td><span class="pill ${armorPillClass(s.armorRaw)}">${esc(s.armor || '-')}</span></td>
+          <td class="sub">${esc((s.start || '').slice(0, 10))}</td>
+          <td><button class="${isCur ? 'ok' : 'primary'}" onclick="switchRaidSeason('total', ${s.seasonId})">${isCur ? '已选中' : '切换'}</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  const qg = (document.getElementById('raid-grand-search')?.value || '').trim().toLowerCase();
+  const grandRows = (raidsData.grand || []).filter(s => {
+    if (!qg) return true;
+    const armStr = (s.armors || []).map(a => a.label + ' ' + a.raw).join(' ').toLowerCase();
+    return String(s.seasonId).includes(qg) ||
+      (s.bossName || '').toLowerCase().includes(qg) ||
+      (s.terrain || '').toLowerCase().includes(qg) ||
+      armStr.includes(qg);
+  });
+  const tbGrand = document.getElementById('raid-grand-tbody');
+  if (tbGrand) {
+    tbGrand.innerHTML = grandRows.map(s => {
+      const isCur = s.seasonId === cur.grand;
+      const armorHtml = `<div class="armor-row">${(s.armors || []).map(a => `<span class="pill ${armorPillClass(a.raw)}">${esc(a.label)}</span>`).join('')}</div>`;
+      return `
+        <tr class="${isCur ? 'active-row' : ''}">
+          <td><strong>S${s.seasonId}</strong></td>
+          <td><strong>${esc(s.bossName)}</strong> ${isCur ? '<span class="pill on">当前</span>' : ''}</td>
+          <td>${esc(s.terrain)}</td>
+          <td>${armorHtml}</td>
+          <td class="sub">${esc((s.start || '').slice(0, 10))}</td>
+          <td><button class="${isCur ? 'ok' : 'primary'}" onclick="switchRaidSeason('grand', ${s.seasonId})">${isCur ? '已选中' : '切换'}</button></td>
+        </tr>`;
+    }).join('');
+  }
+}
+
+async function switchRaidFromSelect(type, selectId) {
+  const sid = parseInt(document.getElementById(selectId).value || '0', 10);
+  if (sid > 0) await switchRaidSeason(type, sid);
+}
+
+async function switchRaidSeason(type, seasonId) {
+  try {
+    const r = await api('/api/trainer/raids/season', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), type, seasonId, refillTickets: true })
+    });
+    const labels = { total: '总力战', grand: '大决战', drill: '综合战术考试', final: '制约解除决战' };
+    toast(`${labels[type] || type}已切换至 S${r.seasonId}（已自动补票，重新进入大厅即生效）`);
+    await loadRaids();
+    if (document.getElementById('seasons-grid')?.innerHTML) loadSeasons();
+  } catch (e) { toast('切换赛季失败: ' + e.message, true); }
+}
+
+async function saveCurrenciesObj(map) {
+  try {
+    await api('/api/trainer/currency/batch', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), currencies: map })
+    });
+    toast('货币已更新（游戏内切换界面生效）');
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveAccountLevel() {
+  try {
+    const lv = parseInt(document.getElementById('acc-level').value || '1', 10);
+    await api('/api/admin/account/update', {
+      method: 'POST',
+      body: JSON.stringify({ serverId: currentUid(), level: lv })
+    });
+    toast(`老师等级已设为 Lv.${lv}`);
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function resetShopLimits() {
+  try {
+    const r = await api('/api/trainer/shop/reset', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid() })
+    });
+    toast(`已清空 ${r.cleared} 条商店购买记录`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadEvents() {
+  try {
+    const data = await api('/api/trainer/events');
+    allEvents = data.events || [];
+    selectedEvents = new Set(data.enabled || []);
+    renderEvents();
+  } catch (e) { toast('加载往期活动失败: ' + e.message, true); }
+}
+
+function renderEvents() {
+  const q = (document.getElementById('ev-search').value || '').trim().toLowerCase();
+  const onlyOn = document.getElementById('ev-only-enabled').checked;
+  const rows = allEvents.filter(e => {
+    if (onlyOn && !selectedEvents.has(e.id)) return false;
+    if (!q) return true;
+    return String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || (e.students || []).join(' ').toLowerCase().includes(q);
+  });
+  document.getElementById('events-count').textContent = `共 ${allEvents.length} 个活动 · 已勾 ${selectedEvents.size} 个`;
+  const tb = document.getElementById('events-tbody');
+  tb.innerHTML = rows.map(e => `
+    <tr class="${selectedEvents.has(e.id) ? 'active-row' : ''}">
+      <td><input type="checkbox" ${selectedEvents.has(e.id) ? 'checked' : ''} onchange="toggleEvent(${e.id}, this.checked)"></td>
+      <td><strong>${e.id}</strong></td>
+      <td>
+        <strong>${esc(e.name)}</strong>
+        ${e.isReturn ? '<span class="pill">复刻</span>' : ''}
+        ${selectedEvents.has(e.id) ? '<span class="pill on">开启</span>' : ''}
+      </td>
+      <td>${esc((e.students || []).join(' / '))}</td>
+      <td>${e.stages}</td>
+      <td class="sub">${esc((e.open || '').slice(0, 10))} ~ ${esc((e.close || '').slice(0, 10))}</td>
+      <td>
+        <button onclick="unlockEventAll(${e.id})">全通 / 清任务</button>
+      </td>
+    </tr>`).join('');
+}
+
+function toggleEvent(id, on) {
+  if (on) selectedEvents.add(id); else selectedEvents.delete(id);
+  document.getElementById('events-count').textContent = `共 ${allEvents.length} 个活动 · 已勾 ${selectedEvents.size} 个`;
+}
+
+async function applyEventSchedule() {
+  try {
+    const r = await api('/api/trainer/events/schedule', {
+      method: 'POST',
+      body: JSON.stringify({ enabled: Array.from(selectedEvents) })
+    });
+    toast(`活动排期已应用（共启用 ${r.enabled.length} 个活动），重启游戏即可生效`);
+    await refreshAll();
+    renderEvents();
+  } catch (e) { toast('应用活动排期失败: ' + e.message, true); }
+}
+
+async function clearEventSchedule() {
+  selectedEvents.clear();
+  await applyEventSchedule();
+}
+
+async function unlockEventAll(eventId) {
+  try {
+    const r = await api('/api/admin/events/unlock', {
+      method: 'POST',
+      body: JSON.stringify({
+        accountServerId: currentUid(),
+        eventContentId: eventId,
+        clearStages: true,
+        completeMissions: true,
+        resetShop: true,
+        unlockCollections: true,
+        unlockMinigame: true,
+        clearMinigames: true
+      })
+    });
+    toast(`活动 #${eventId} 已解锁：关卡 ${r.stages} / 任务 ${r.missions} / 图鉴 ${r.collections}`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadSeasons() {
+  try {
+    const data = await api('/api/trainer/raids?uid=' + currentUid());
+    const grid = document.getElementById('seasons-grid');
+    const blocks = [
+      { key: 'total', label: '总力战 (Total Assault)', list: data.total || [] },
+      { key: 'grand', label: '大决战 (Grand Assault)', list: data.grand || [] },
+      { key: 'drill', label: '综合战术考试 (JFD)', list: data.drill || [] },
+      { key: 'final', label: '制约解除决战 (FRR)', list: data.final || [] },
+    ];
+    grid.innerHTML = blocks.map(b => {
+      const cur = data.current ? data.current[b.key] : '';
+      const opts = b.list.map(s => {
+        const extra = s.armor ? ` · ${s.terrain}/${s.armor}` : (s.armors ? ` · ${s.terrain}/${s.armors.map(a => a.label).join('/')}` : '');
+        return `<option value="${s.seasonId}" ${s.seasonId === cur ? 'selected' : ''}>[S${s.seasonId}] ${esc(s.bossName || '')}${esc(extra)} (${esc((s.start || '').slice(0, 10))})</option>`;
+      }).join('');
+      return `
+        <div class="toggle-row" style="flex-direction:column;align-items:stretch;margin-bottom:0;">
+          <div class="toggle-title">${b.label} <span class="sub">当前 S${cur || '-'}</span></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <select id="season-${b.key}" style="flex:1;">${opts}</select>
+            <button class="primary" onclick="applySeason('${b.key}', 'season-${b.key}')">切换</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch (e) { toast('加载赛季列表失败: ' + e.message, true); }
+}
+
+async function applySeason(seasonType, selId) {
+  const sid = parseInt(document.getElementById(selId).value || '0', 10);
+  if (sid > 0) await switchRaidSeason(seasonType, sid);
+}
+
+async function loadRecruits() {
+  try {
+    const data = await api('/api/trainer/recruits');
+    allRecruits = data.banners || [];
+    selectedRecruits = new Set(data.enabled || []);
+    renderRecruits();
+  } catch (e) { toast('加载往期招募池失败: ' + e.message, true); }
+}
+
+function renderRecruits() {
+  const q = (document.getElementById('rec-search').value || '').trim().toLowerCase();
+  const cat = document.getElementById('rec-cat').value;
+  const onlyOn = document.getElementById('rec-only-enabled').checked;
+  const onlyRec = document.getElementById('rec-only-recommended')?.checked;
+  const rows = allRecruits.filter(b => {
+    if (onlyOn && !selectedRecruits.has(b.id)) return false;
+    if (onlyRec && !b.isRecommended) return false;
+    if (cat && b.category !== cat) return false;
+    if (!q) return true;
+    const fnames = (b.featured || []).map(f => f.name + ' ' + f.id).join(' ').toLowerCase();
+    return String(b.id).includes(q)
+      || fnames.includes(q)
+      || (b.title || '').toLowerCase().includes(q)
+      || (b.tabName || '').toLowerCase().includes(q)
+      || (b.devName || '').toLowerCase().includes(q);
+  });
+  const playableCount = allRecruits.filter(b => b.isPlayable).length;
+  const recCount = allRecruits.filter(b => b.isRecommended).length;
+  document.getElementById('recruits-count').textContent = `共 ${playableCount} 个可玩卡池（推荐 ${recCount} 个）· 显示 ${rows.length} 个`;
+  document.getElementById('recruits-selected-info').textContent =
+    selectedRecruits.size > 0
+      ? `当前已上架 ${selectedRecruits.size} 个卡池 ID: ${Array.from(selectedRecruits).slice(0, 10).join(', ')}${selectedRecruits.size > 10 ? ' ...' : ''}`
+      : '当前未勾选任何覆盖卡池（使用游戏默认当期招募）。';
+  const tb = document.getElementById('recruits-tbody');
+  tb.innerHTML = rows.slice(0, 400).map(b => {
+    const badgeCls = b.category === 'FesGacha' || b.category === 'SelectPickupFesGacha'
+      ? 'fes'
+      : (b.category === 'LimitedGacha' || b.category === 'SelectPickupLimitedGacha' ? 'lim' : '');
+    const feat = (b.featured || []).map(f => `${f.name}(${f.id})`).join(' / ') || '-';
+    const label = b.title || b.tabName || b.devName || `卡池 #${b.id}`;
+    const subTag = b.tabName && b.tabName !== label ? b.tabName : (b.devName || '');
+    const tags = [
+      selectedRecruits.has(b.id) ? '<span class="pill on">已上架</span>' : '',
+      b.isRecommended ? '<span class="pill">推荐</span>' : '',
+      !b.isPlayable ? '<span class="pill">教程</span>' : '',
+      b.tokenId > 0 ? `<span class="pill">券#${b.tokenId}</span>` : '',
+    ].join('');
+    return `
+      <tr class="${selectedRecruits.has(b.id) ? 'active-row' : ''}">
+        <td><input type="checkbox" ${selectedRecruits.has(b.id) ? 'checked' : ''} ${b.isPlayable ? '' : 'disabled'} onchange="toggleRecruit(${b.id}, this.checked)"></td>
+        <td><strong>${b.id}</strong></td>
+        <td><span class="pill ${badgeCls}">${esc(b.category)}</span></td>
+        <td><strong>${esc(label)}</strong> ${tags}${subTag ? `<div class="sub">${esc(subTag)}</div>` : ''}</td>
+        <td>${esc(feat)}</td>
+        <td class="sub">${esc((b.saleFrom || '').slice(0, 10))} ~ ${esc((b.saleTo || '').slice(0, 10))}</td>
+      </tr>`;
+  }).join('');
+}
+
+function toggleRecruit(id, on) {
+  if (on) selectedRecruits.add(id); else selectedRecruits.delete(id);
+  renderRecruits();
+}
+
+async function applyRecruitSchedule() {
+  try {
+    const r = await api('/api/trainer/recruits/schedule', {
+      method: 'POST',
+      body: JSON.stringify({ enabled: Array.from(selectedRecruits) })
+    });
+    selectedRecruits = new Set(r.enabled || []);
+    toast(`卡池排期已更新（共上架 ${r.enabled.length} 个卡池），重启游戏即可生效`);
+    await refreshAll();
+    renderRecruits();
+  } catch (e) { toast('上架卡池失败: ' + e.message, true); }
+}
+
+async function enableAllRecruits(includeDuplicates) {
+  try {
+    const r = await api('/api/trainer/recruits/enable-all', {
+      method: 'POST',
+      body: JSON.stringify({ includeDuplicates: !!includeDuplicates })
+    });
+    selectedRecruits = new Set(r.enabled || []);
+    toast(`已上架全部${includeDuplicates ? '' : '推荐'}卡池（共 ${r.enabled.length} 个），重启游戏即可生效`);
+    await refreshAll();
+    renderRecruits();
+  } catch (e) { toast('一键上架全卡池失败: ' + e.message, true); }
+}
+
+async function clearRecruitSchedule() {
+  selectedRecruits.clear();
+  await applyRecruitSchedule();
+}
+
+async function loadGachaConfig() {
+  try {
+    const cfg = await api('/api/admin/gacha/config');
+    if (cfg.ssr || cfg.sr || cfg.r) {
+      document.getElementById('gacha-ssr').value = cfg.ssr;
+      document.getElementById('gacha-sr').value = cfg.sr;
+      document.getElementById('gacha-r').value = cfg.r;
+    }
+    document.getElementById('gacha-guaranteed').value = cfg.guaranteed || '';
+  } catch {}
+}
+
+async function saveGachaConfig(clearRates) {
+  try {
+    const ssr = parseFloat(document.getElementById('gacha-ssr').value || '3');
+    const sr = parseFloat(document.getElementById('gacha-sr').value || '18.5');
+    const r = parseFloat(document.getElementById('gacha-r').value || '78.5');
+    const g = parseInt(document.getElementById('gacha-guaranteed').value || '0', 10);
+    await api('/api/admin/gacha/config', {
+      method: 'POST',
+      body: JSON.stringify({ ssr, sr, r, guaranteed: clearRates ? null : (g > 0 ? g : null), clearRates })
+    });
+    toast(clearRates ? '已还原默认抽卡概率' : `已保存爆率 SSR=${ssr}% / 必出=${g > 0 ? g : '无'}（约 5 秒内生效）`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadCashShop() {
+  try {
+    const q = encodeURIComponent(document.getElementById('cs-search').value || '');
+    const list = await api(`/api/trainer/cashshop?search=${q}&limit=300`);
+    const tb = document.getElementById('cashshop-tbody');
+    tb.innerHTML = list.map(x => `
+      <tr>
+        <td><strong>${x.id}</strong></td>
+        <td><span class="pill">${esc(x.category)}</span></td>
+        <td><strong>${esc(x.name)}</strong></td>
+        <td class="sub">${esc(x.summary || '-')}</td>
+        <td><button class="primary" onclick="grantCash(${x.id})">发送</button></td>
+      </tr>`).join('');
+  } catch (e) { toast('加载付费礼包失败: ' + e.message, true); }
+}
+
+async function grantCash(shopCashId) {
+  try {
+    const count = parseInt(document.getElementById('cs-count').value || '1', 10);
+    const sendToMail = document.getElementById('cs-send-mail')?.checked ?? true;
+    const r = await api('/api/trainer/cashshop/grant', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), shopCashId, count, sendToMail })
+    });
+    if (r.mode === 'mail') {
+      toast(`已发送礼包 #${shopCashId} ×${r.count} 到游戏邮箱（返回大厅点红点领取即实时生效）`);
+    } else {
+      toast(`已写入背包礼包 #${shopCashId} ×${r.count}（重登游戏同步背包）`);
+    }
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function grantSpecialTicket(itemUniqueId, label, sendToMail) {
+  try {
+    const count = parseInt(document.getElementById('st-count')?.value || '1', 10);
+    const r = await api('/api/trainer/special-ticket/grant', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), itemUniqueId, count, sendToMail })
+    });
+    if (r.mode === 'mail') {
+      toast(`已发送「${label}」×${r.count} 到游戏邮箱（返回大厅点红点领取即实时生效）`);
+    } else {
+      toast(`已写入背包「${label}」×${r.count}（当前持有 ${r.stackCount}，重登游戏生效）`);
+    }
+    await refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadStudents() {
+  try {
+    const q = encodeURIComponent(document.getElementById('stu-search').value || '');
+    const list = await api(`/api/trainer/static/students?search=${q}&limit=200`);
+    document.getElementById('students-tbody').innerHTML = list.map(s => `
+      <tr>
+        <td><strong>${s.id}</strong></td>
+        <td><strong>${esc(s.name)}</strong> <span class="sub">${esc(s.devName)}</span></td>
+        <td>★${s.defaultStar}</td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button onclick="runGmCommand('character add ${s.id}')">获得</button>
+          ${s.elephId ? `<button class="ok" onclick="giveStudentEleph(${s.id}, ${JSON.stringify(s.name)}, 500)">+500文字</button>` : ''}
+          <button onclick="document.getElementById('gacha-guaranteed').value=${s.id};saveGachaConfig(false)">设为必出</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadItems() {
+  try {
+    const q = encodeURIComponent(document.getElementById('item-search').value || '');
+    const list = await api(`/api/trainer/static/items?search=${q}&limit=200`);
+    document.getElementById('items-tbody').innerHTML = list.map(it => `
+      <tr>
+        <td><strong>${it.id}</strong></td>
+        <td><strong>${esc(it.name)}</strong></td>
+        <td><button class="primary" onclick="giveItem(${it.id})">发送</button></td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function giveItem(uniqueId) {
+  try {
+    const amount = parseInt(document.getElementById('item-amount').value || '1', 10);
+    const sendToMail = document.getElementById('item-send-mail')?.checked ?? true;
+    const r = await api('/api/admin/items/give', {
+      method: 'POST',
+      body: JSON.stringify({ accountServerId: currentUid(), uniqueId, amount, setExact: false, sendToMail })
+    });
+    if (r.mode === 'mail') {
+      toast(`已发送物品 #${uniqueId} ×${amount} 到游戏邮箱（返回大厅点红点领取即实时生效）`);
+    } else {
+      toast(`已写入背包物品 #${uniqueId} ×${amount}（重登游戏同步背包）`);
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+async function execGmInput() {
+  const cmd = document.getElementById('gm-cmd').value.trim();
+  if (!cmd) return;
+  await runGmCommand(cmd);
+}
+
+async function runGmCommand(command) {
+  try {
+    const r = await api('/api/admin/command', {
+      method: 'POST',
+      body: JSON.stringify({ uid: currentUid(), command })
+    });
+    document.getElementById('gm-output').textContent = `> ${command}\n${r.output || 'OK'}`;
+    toast(`指令 "${command}" 执行完成`);
+    await refreshAll();
+  } catch (e) {
+    document.getElementById('gm-output').textContent = `> ${command}\nERROR: ${e.message}`;
+    toast(e.message, true);
+  }
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+refreshAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# =========================================================
+# Blue Archive Desktop Launcher & Custom Server (Public Repo)
+# =========================================================
+
+# Build outputs & IDE caches
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.pdb
+*.cache
+
+# Runtime & deployed portable packages (publish to GitHub Releases instead)
+launcher_app/
+server_standalone/
+server_standalone_staging/
+backup_1.96.480345/
+backup_auto/
+
+# Bundled third-party runtimes (portable .NET / Python / mitmproxy / Steam emulator)
+tools/dotnet/
+tools/python313/
+tools/mitm-venv/
+tools/gbe/
+tools/dotnet-install.ps1
+
+# Local saves, logs, caches, shortcuts & personal configs
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+*.lnk
+*.pid
+launcher_settings.json
+WebView2Data/
+.backup_shittim_git/
+**/Config/Config.json
+Shittim-Server/Shittim-Server/Resources/Downloaded/
+Shittim-Server/Shittim-Server/Resources/Dumped/
+Shittim-Server/Shittim-Server/Resources/Custom/
+
+# Copyrighted official game CGs, banners & icons (extracted locally via tools/extract_game_assets.ps1)
+BlueArchiveLauncher/Assets/BlueArchive.ico
+BlueArchiveLauncher/UI/assets/hero.jpg
+BlueArchiveLauncher/UI/assets/logo.png
+BlueArchiveLauncher/UI/assets/icon.png
+BlueArchiveLauncher/UI/assets/cg_card_*.jpg
+Shittim-Server/Shittim-Server/Data/Banner/official_gacha_*.png
+
+# OS & temp files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.bak

@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>蔚蓝档案</title>
+<style>
+  :root {
+    --font-ui: "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --font-num: "Bahnschrift", "Noto Sans SC", "MiSans", "Segoe UI", sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+
+    --bg-canvas: #ECF4FB;
+    --bg-deck: #F1F7FC;
+    --bg-panel: #FFFFFF;
+
+    --navy: #1E3550;
+    --navy-deep: #15273E;
+    --navy-mid: #3B5876;
+    --navy-muted: #6A85A1;
+
+    --cyan: #128AFA;
+    --cyan-bright: #2CC4FF;
+    --cyan-deep: #0B6CD1;
+    --cyan-tint: #E5F4FF;
+
+    --yellow: #FFE033;
+    --yellow-deep: #E5B800;
+
+    --green: #16B369;
+    --green-deep: #0E8A4F;
+    --gold: #E5A510;
+    --red: #E54858;
+    --red-soft: #FFF1F2;
+
+    --border: #CEE0EF;
+    --border-strong: #B8CFE2;
+    --bevel: #BCCFE0;
+    --shadow-float: 0 14px 36px rgba(17, 45, 78, 0.20);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-canvas);
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-canvas);
+    border: 1px solid rgba(180, 206, 228, 0.88);
+    position: relative;
+  }
+
+  .app.maximized {
+    border: none;
+  }
+
+  /* ==================== TOP HUD TITLEBAR (IN-GAME STYLE) ==================== */
+  .titlebar {
+    height: 50px;
+    flex: 0 0 50px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px 0 16px;
+    background:
+      linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0.12) 100%),
+      url("assets/ui_modal_header_bg.jpg") center / cover no-repeat;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(24, 58, 96, 0.06);
+    gap: 12px;
+    position: relative;
+    z-index: 40;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+
+  .brand-icon-wrap {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1.5px solid #FFFFFF;
+    box-shadow: 0 2px 6px rgba(18, 138, 250, 0.25);
+    background: #FFFFFF;
+    display: grid;
+    place-items: center;
+  }
+
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--navy);
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+  }
+
+  .nav-pill {
+    position: relative;
+    height: 31px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--navy-mid);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transform: skewX(-10deg);
+    box-shadow: 0 2px 0 var(--bevel);
+    transition: background .15s, color .15s, border-color .15s, transform .12s, box-shadow .12s;
+  }
+
+  .nav-pill > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transform: skewX(10deg);
+  }
+
+  .nav-pill:hover {
+    background: var(--cyan-tint);
+    border-color: #96CEFA;
+    color: var(--navy);
+  }
+
+  .nav-pill:active {
+    transform: skewX(-10deg) translateY(1px);
+    box-shadow: 0 1px 0 var(--bevel);
+  }
+
+  .nav-pill.active {
+    background: linear-gradient(180deg, #274467 0%, #1C324C 100%);
+    border-color: #1A2F48;
+    color: #FFFFFF;
+    box-shadow: 0 2px 0 #102033, 0 4px 12px rgba(24, 48, 78, 0.22);
+  }
+
+  .nav-pill.active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 2px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--yellow);
+  }
+
+  .drag-spacer {
+    flex: 1;
+    height: 100%;
+    cursor: default;
+  }
+
+  /* Live Resource Chips */
+  .hud-resources {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-right: 2px;
+  }
+
+  .hud-resources.visible {
+    display: flex;
+  }
+
+  .hud-chip {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 0 #C4D7E7;
+    transform: skewX(-10deg);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hud-chip-inner {
+    transform: skewX(10deg);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-num);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-icon-img {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .titlebar-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  /* Unified 3D Slanted HUD Cards for Status + Version (1:1 geometry sync) */
+  .status-pill,
+  .ver-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F5FAFE 100%);
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 0 #C4D7E7, 0 3px 8px rgba(24, 58, 96, 0.06);
+    transform: skewX(-10deg);
+    transition: border-color .15s, background .15s, transform .12s, box-shadow .12s;
+  }
+
+  .status-pill {
+    cursor: pointer;
+  }
+
+  .status-pill:hover {
+    border-color: #8BC7F8;
+    background: var(--cyan-tint);
+  }
+
+  .status-pill:active {
+    transform: skewX(-10deg) translateY(1px);
+    box-shadow: 0 1px 0 #C4D7E7;
+  }
+
+  .status-pill-inner,
+  .ver-badge-inner {
+    transform: skewX(10deg);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-pill-inner {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy-mid);
+  }
+
+  .ver-badge-inner {
+    font-family: var(--font-num);
+    font-size: 11.8px;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .ver-tag {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--cyan-deep);
+    background: #E2F2FF;
+    padding: 0 4px;
+    border-radius: 3px;
+    line-height: 15px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9EB4C8;
+    flex-shrink: 0;
+  }
+
+  .status-dot.ok {
+    background: var(--cyan);
+    box-shadow: 0 0 0 2.5px rgba(18, 138, 250, 0.18);
+  }
+
+  .status-dot.game {
+    background: var(--green);
+    box-shadow: 0 0 0 2.5px rgba(22, 179, 105, 0.22);
+  }
+
+  .win-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+
+  .win-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--navy-mid);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background .14s, color .14s, border-color .14s;
+  }
+
+  .win-btn:hover {
+    background: #E4F1FC;
+    border-color: #C4DDF3;
+    color: var(--navy);
+  }
+
+  .win-btn.close:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: #FFFFFF;
+  }
+
+  .win-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ==================== MAIN STAGE ==================== */
+  .main-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+  }
+
+  .view.active {
+    display: flex;
+  }
+
+  /* ==================== HERO KEY-ART STAGE (BUILT-IN GAME CG) ==================== */
+  .hero {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 230px;
+    overflow: hidden;
+    background: #132C52;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+    transform: scale(1.01);
+  }
+
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(10, 28, 56, 0.34) 0%, rgba(10, 28, 56, 0.08) 44%, transparent 72%),
+      linear-gradient(180deg, rgba(12, 32, 60, 0.06) 0%, transparent 62%, rgba(241, 247, 252, 0.72) 91%, var(--bg-deck) 100%);
+    pointer-events: none;
+  }
+
+  .hero-brand {
+    position: absolute;
+    left: clamp(18px, 2.5vw, 40px);
+    top: clamp(8px, 1.4vh, 18px);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .hero-logo {
+    width: clamp(248px, 27vw, 410px);
+    max-width: 44vw;
+    height: auto;
+    margin-bottom: clamp(-30px, -2.2vw, -18px);
+    filter:
+      drop-shadow(0 4px 14px rgba(8, 28, 62, 0.52))
+      drop-shadow(0 0 24px rgba(32, 164, 255, 0.25));
+  }
+
+  .hero-ribbon {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: 4px;
+  }
+
+  .hero-badge-yellow {
+    display: inline-flex;
+    align-items: center;
+    height: 25px;
+    padding: 0 11px;
+    border-radius: 5px;
+    border: 1px solid #FFE866;
+    background: linear-gradient(180deg, #FFEA59 0%, #FFE033 65%, #F2CA00 100%);
+    color: var(--navy-deep);
+    font-family: var(--font-num);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    transform: skewX(-11deg);
+    box-shadow: 0 2.5px 0 #BF9100, 0 5px 14px rgba(10, 26, 52, 0.30);
+  }
+
+  .hero-badge-yellow > span { transform: skewX(11deg); }
+
+  /* Matched 3D beveled card synced 1:1 with left SCHALE yellow card */
+  .hero-badge-glass {
+    display: inline-flex;
+    align-items: center;
+    height: 25px;
+    padding: 0 13px;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #EDF5FC 100%);
+    border: 1px solid rgba(255, 255, 255, 0.98);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    transform: skewX(-11deg);
+    box-shadow: 0 2.5px 0 #B3C8DC, 0 5px 14px rgba(10, 28, 56, 0.28);
+  }
+
+  .hero-badge-glass > span { transform: skewX(11deg); }
+
+  .hero-sensei {
+    position: absolute;
+    right: 16px;
+    top: 14px;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 12px 5px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1.5px solid #FFFFFF;
+    box-shadow: 0 4px 16px rgba(10, 28, 56, 0.22);
+    backdrop-filter: blur(10px);
+  }
+
+  .hero-sensei.visible { display: inline-flex; }
+
+  .sensei-lv {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--navy);
+    color: #FFFFFF;
+    line-height: 1.1;
+  }
+
+  .sensei-lv-tag {
+    font-family: var(--font-num);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--yellow);
+    letter-spacing: 0.05em;
+  }
+
+  .sensei-lv-num {
+    font-family: var(--font-num);
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sensei-info { display: flex; flex-direction: column; gap: 1px; }
+  .sensei-name { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .sensei-sub { font-size: 11px; font-weight: 600; color: var(--cyan-deep); }
+
+  /* ==================== LOWER COMMAND DECK (RESPONSIVE) ==================== */
+  .deck {
+    flex: 0 0 auto;
+    padding: clamp(8px, 1.3vh, 18px) clamp(18px, 2.5vw, 40px) clamp(12px, 1.6vh, 20px);
+    background:
+      linear-gradient(135deg, rgba(218, 236, 251, 0.44) 0%, transparent 28%),
+      linear-gradient(315deg, rgba(217, 236, 252, 0.50) 0%, transparent 24%),
+      var(--bg-deck);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.2vh, 16px);
+    position: relative;
+    z-index: 4;
+  }
+
+  .deck-row {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(16px, 2vw, 30px);
+  }
+
+  /* ==================== SEAMLESS INFINITE LOOP CAROUSEL CARD ==================== */
+  .carousel-widget {
+    flex: 0 0 clamp(326px, 34vw, 520px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .carousel-frame {
+    position: relative;
+    height: clamp(158px, 22vh, 236px);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #17304D;
+    border: 2px solid #FFFFFF;
+    outline: 1px solid var(--border);
+    box-shadow: 0 3px 0 #BFD3E4, 0 10px 24px rgba(18, 50, 86, 0.14);
+    transition: transform .18s ease, box-shadow .18s ease, outline-color .18s ease;
+  }
+
+  .carousel-frame:hover {
+    transform: translateY(-2px);
+    outline-color: #79C4FA;
+    box-shadow: 0 5px 0 #A8CBE8, 0 14px 30px rgba(18, 122, 224, 0.22);
+  }
+
+  .carousel-viewport {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .carousel-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .carousel-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    border: none;
+    padding: 0;
+    background: #16304E;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    font-family: inherit;
+    color: #FFFFFF;
+  }
+
+  .slide-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  .slide-art.pos-trainer { object-position: center 22%; }
+  .slide-art.pos-recruit { object-position: center 26%; }
+  .slide-art.pos-raid    { object-position: center 34%; }
+  .slide-art.pos-archive { object-position: center 24%; }
+
+  .carousel-slide:hover .slide-art { transform: scale(1.045); }
+
+  .slide-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(96deg, rgba(14, 32, 56, 0.88) 0%, rgba(16, 38, 66, 0.66) 44%, rgba(16, 38, 66, 0.14) 76%, rgba(16, 38, 66, 0.04) 100%),
+      linear-gradient(180deg, rgba(10, 24, 44, 0.06) 0%, rgba(10, 24, 44, 0.42) 100%);
+    pointer-events: none;
+  }
+
+  .slide-body {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 14px 16px 13px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .slide-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .slide-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 9px;
+    border-radius: 4px;
+    transform: skewX(-10deg);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.26);
+  }
+
+  .slide-tag > span { transform: skewX(10deg); }
+  .slide-tag.tag-yellow { background: var(--yellow); color: var(--navy-deep); }
+  .slide-tag.tag-pink   { background: linear-gradient(135deg, #FF70B8 0%, #7C8CFF 100%); color: #FFFFFF; }
+  .slide-tag.tag-amber  { background: #FFD84D; color: var(--navy-deep); }
+  .slide-tag.tag-cyan   { background: #30C5FF; color: var(--navy-deep); }
+
+  .slide-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #FFFFFF;
+    text-shadow: 0 2px 10px rgba(8, 22, 42, 0.65);
+  }
+
+  .slide-desc {
+    max-width: 244px;
+    font-size: 11.8px;
+    line-height: 1.48;
+    color: rgba(235, 246, 255, 0.94);
+    text-shadow: 0 1px 5px rgba(8, 22, 42, 0.68);
+  }
+
+  .slide-foot {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(14, 34, 58, 0.76);
+    border: 1px solid rgba(112, 206, 255, 0.48);
+    backdrop-filter: blur(6px);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #84DCFF;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background: rgba(24, 46, 74, 0.76);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .18s, background .15s;
+    backdrop-filter: blur(4px);
+  }
+
+  .carousel-frame:hover .carousel-arrow { opacity: 1; }
+  .carousel-arrow:hover { background: var(--cyan); border-color: #FFFFFF; }
+  .carousel-arrow.prev { left: 8px; }
+  .carousel-arrow.next { right: 8px; }
+
+  .carousel-arrow svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .carousel-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .carousel-dots-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 20px;
+    padding: 0 11px;
+    border-radius: 10px;
+    background: var(--navy);
+    box-shadow: 0 2px 6px rgba(20, 44, 72, 0.18);
+  }
+
+  .carousel-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    border: none;
+    padding: 0;
+    background: rgba(188, 214, 238, 0.45);
+    cursor: pointer;
+    transition: width .24s cubic-bezier(0.22, 1, 0.36, 1), background .2s;
+  }
+
+  .carousel-dot:hover { background: rgba(255, 255, 255, 0.85); }
+  .carousel-dot.active {
+    width: 18px;
+    background: var(--yellow);
+    box-shadow: 0 0 8px rgba(255, 224, 51, 0.65);
+  }
+
+  .carousel-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy-muted);
+  }
+
+  .carousel-counter {
+    font-family: var(--font-num);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ==================== RIGHT COMMAND PANEL ==================== */
+  .deck-right {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 11px;
+  }
+
+  .game-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .title-block { display: flex; flex-direction: column; gap: 5px; }
+  .title-line { display: flex; align-items: center; gap: 10px; }
+
+  .game-title {
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--navy);
+    line-height: 1.15;
+  }
+
+  .title-accent {
+    width: 34px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--yellow);
+    box-shadow: 0 1px 0 rgba(212, 162, 0, 0.45);
+  }
+
+  .game-sub {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--navy-muted);
+  }
+
+  /* ==================== GENERATED RECTANGULAR BLUE ARCHIVE LAUNCH CTA ==================== */
+  .cta-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .btn-play {
+    position: relative;
+    width: clamp(194px, 18.8vw, 240px);
+    height: clamp(55px, 5.3vw, 68px);
+    padding: 0 16px 3px 26px;
+    border: none;
+    border-radius: 12px;
+    background: url("assets/ui_btn_launch_rect.png") center / 100% 100% no-repeat;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: clamp(15.5px, 1.45vw, 18.5px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    overflow: hidden;
+    filter: drop-shadow(0 6px 14px rgba(14, 118, 224, 0.28));
+    transition: transform .13s ease, filter .15s ease;
+  }
+
+  .btn-play::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    bottom: 6px;
+    left: -60%;
+    width: 44%;
+    background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+    transition: left 0.45s ease;
+    pointer-events: none;
+  }
+
+  .btn-play:hover:not(:disabled)::after {
+    left: 120%;
+  }
+
+  .btn-play-content {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+  }
+
+  .btn-play-content span {
+    text-shadow: 0 2px 5px rgba(8, 42, 92, 0.48);
+  }
+
+  .btn-play-content svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    filter: drop-shadow(0 2px 3px rgba(8, 42, 92, 0.42));
+  }
+
+  .btn-play:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    filter: brightness(1.05) drop-shadow(0 9px 20px rgba(14, 118, 224, 0.38));
+  }
+
+  .btn-play:active:not(:disabled) {
+    transform: translateY(1.5px) scale(0.985);
+    filter: brightness(0.97) drop-shadow(0 3px 8px rgba(14, 118, 224, 0.22));
+  }
+
+  .btn-play:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  .btn-play.running {
+    background-image: url("assets/ui_btn_running_rect.png");
+    filter: drop-shadow(0 6px 14px rgba(15, 155, 90, 0.30));
+  }
+
+  .btn-play.running:hover:not(:disabled) {
+    filter: brightness(1.05) drop-shadow(0 9px 20px rgba(15, 155, 90, 0.40));
+  }
+
+  .btn-gear {
+    width: clamp(51px, 4.9vw, 62px);
+    height: clamp(51px, 4.9vw, 62px);
+    border-radius: 12px;
+    border: 1.5px solid #C6D9E9;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F4F9FD 100%);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 3.5px 0 #B8CCE0, 0 6px 14px rgba(20, 52, 86, 0.10);
+    transition: background .15s, border-color .15s, transform .12s, box-shadow .12s;
+  }
+
+  .btn-gear img {
+    width: clamp(32px, 3vw, 38px);
+    height: clamp(32px, 3vw, 38px);
+    object-fit: contain;
+    display: block;
+    transition: transform .28s ease;
+  }
+
+  .btn-gear:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E7F5FF 100%);
+    border-color: #77C2FA;
+    transform: translateY(-1.5px);
+    box-shadow: 0 5px 0 #9CC4E4, 0 8px 18px rgba(18, 138, 250, 0.18);
+  }
+
+  .btn-gear:hover img { transform: rotate(22deg); }
+
+  .btn-gear:active {
+    transform: translateY(2px);
+    box-shadow: 0 1.5px 0 #B8CCE0;
+  }
+
+  /* ==================== 3-COLUMN INFO CARDS ==================== */
+  .info-strip {
+    display: grid;
+    grid-template-columns: 164px minmax(172px, 1.05fr) minmax(168px, 1.1fr);
+    gap: 10px;
+  }
+
+  .info-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px 10px 12px;
+    box-shadow: 0 2px 0 #CADBE9;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .info-card.missing-warn {
+    border-color: #F2C46D;
+    background: #FFFDF7;
+    box-shadow: 0 2px 0 #EAD09B;
+  }
+
+  .info-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .info-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .inline-change-btn {
+    border: none;
+    background: transparent;
+    color: var(--cyan-deep);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 3px;
+    border-radius: 4px;
+    transition: background .14s;
+  }
+
+  .inline-change-btn:hover {
+    background: var(--cyan-tint);
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: #E8F1F9;
+    border: 1px solid #CEE0EE;
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    height: 25px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--navy-mid);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .14s, color .14s, box-shadow .14s;
+  }
+
+  .mode-btn.active {
+    background: var(--navy);
+    color: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(21, 39, 62, 0.25);
+  }
+
+  .path-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 29px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: #F3F8FD;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    transition: background .14s, border-color .14s, color .14s;
+  }
+
+  .path-link:hover {
+    background: var(--cyan-tint);
+    border-color: #9DD2FA;
+    color: var(--cyan-deep);
+  }
+
+  .path-link img { width: 17px; height: 17px; object-fit: contain; flex-shrink: 0; }
+  .path-link span.path-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .account-val {
+    height: 29px;
+    display: flex;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hint-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border);
+  }
+
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 18px;
+  }
+
+  .hint-pip {
+    width: 6px;
+    height: 14px;
+    border-radius: 2px;
+    transform: skewX(-12deg);
+    background: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  .hint-pip.ok { background: var(--green); }
+  .hint-pip.warn { background: var(--gold); }
+  .hint-pip.error { background: var(--red); }
+
+  .hint-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy-mid);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hint-text.ok { color: var(--green-deep); }
+  .hint-text.warn { color: #B47800; }
+  .hint-text.error { color: var(--red); }
+
+  .busy-bar {
+    height: 3.5px;
+    border-radius: 2px;
+    background: #DCEAF6;
+    overflow: hidden;
+    display: none;
+  }
+
+  .busy-bar.show { display: block; }
+
+  .busy-bar-inner {
+    width: 38%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--cyan-bright), var(--yellow));
+    border-radius: 2px;
+    animation: slideBusy 1.1s ease-in-out infinite;
+  }
+
+  @keyframes slideBusy {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(300%); }
+  }
+
+  /* ==================== FOOTER BAR ==================== */
+  .footer {
+    height: 44px;
+    flex: 0 0 44px;
+    padding: 0 clamp(18px, 2.5vw, 40px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-actions { display: flex; align-items: center; gap: 8px; }
+
+  .btn-icon-sm {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .btn-soft {
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F6FAFD 100%);
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 0 #C4D6E6;
+    transition: background .14s, border-color .14s, color .14s, transform .1s, box-shadow .1s;
+  }
+
+  .btn-soft:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E7F5FF 100%);
+    border-color: #84C6FA;
+    color: var(--cyan-deep);
+  }
+
+  .btn-soft:active { transform: translateY(1px); box-shadow: 0 1px 0 #C4D6E6; }
+
+  .btn-soft.active-filter {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #FFFFFF;
+    box-shadow: 0 2px 0 #102033;
+  }
+
+  .btn-soft.danger {
+    color: var(--red);
+    border-color: #F0BAC1;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF2F4 100%);
+    box-shadow: 0 2px 0 #E8BDC3;
+  }
+
+  .btn-soft.danger:hover {
+    background: #FFE5E8;
+    border-color: var(--red);
+    color: #C72C3D;
+  }
+
+  .btn-trainer-pill {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid #80C4FA;
+    background: linear-gradient(180deg, #F0F9FF 0%, #D9EFFF 100%);
+    color: var(--cyan-deep);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 0 #A2CDF2;
+    transition: filter .14s, transform .1s, box-shadow .1s;
+  }
+
+  .btn-trainer-pill:hover { filter: brightness(0.98); border-color: var(--cyan); }
+  .btn-trainer-pill:active { transform: translateY(1px); box-shadow: 0 1px 0 #A2CDF2; }
+
+  .footer-note { font-size: 11.5px; font-weight: 600; color: var(--navy-muted); }
+
+  /* ==================== TRAINER VIEW ==================== */
+  .trainer-view { background: var(--bg-canvas); }
+
+  .trainer-bar {
+    height: 38px;
+    flex: 0 0 38px;
+    padding: 0 clamp(14px, 2vw, 28px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trainer-bar-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+
+  .trainer-bar-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: var(--yellow);
+    color: var(--navy-deep);
+    font-size: 11px;
+    font-weight: 800;
+    transform: skewX(-10deg);
+  }
+
+  .trainer-bar-tag > span { transform: skewX(10deg); }
+
+  .trainer-frame-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-canvas);
+  }
+
+  .trainer-frame { width: 100%; height: 100%; border: none; background: #EFF5FB; }
+
+  .trainer-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--bg-canvas);
+    color: var(--navy-mid);
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 2;
+  }
+
+  .trainer-loading.hidden { display: none; }
+  .trainer-loading-bar { width: 44px; height: 4px; border-radius: 2px; background: var(--yellow); }
+
+  /* ==================== LOGS VIEW ==================== */
+  .logs-view {
+    padding: 14px 18px 16px;
+    gap: 10px;
+    background: var(--bg-deck);
+  }
+
+  .logs-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+
+  .log-box {
+    flex: 1;
+    min-height: 0;
+    background: #142334;
+    border: 2px solid #FFFFFF;
+    outline: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    user-select: text;
+    box-shadow: 0 3px 12px rgba(18, 46, 78, 0.12);
+  }
+
+  .log-line { display: flex; gap: 8px; word-break: break-all; padding: 1px 0; }
+  .log-time { color: #6B89A6; flex-shrink: 0; }
+  .log-src { width: 78px; flex-shrink: 0; font-weight: 700; }
+  .log-src.Server { color: #4CC8FF; }
+  .log-src.Proxy { color: #C09BFF; }
+  .log-src.Launcher { color: #4AE094; }
+  .log-src.Restore { color: #FFD95E; }
+  .log-msg { color: #E2EEF9; }
+  .log-msg.warn { color: #FFD966; }
+  .log-msg.error { color: #FF8C96; }
+
+  /* ==================== BLUE ARCHIVE "選單" SETTINGS MODAL ==================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 34, 56, 0.48);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 80;
+  }
+
+  .modal-backdrop.open { display: flex; animation: fadeIn .16s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    width: 580px;
+    max-width: calc(100vw - 40px);
+    background: #E9F1F8;
+    border: 2px solid #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 24px 56px rgba(12, 34, 62, 0.36);
+    overflow: hidden;
+    animation: modalPop .18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.96) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-head {
+    position: relative;
+    height: 62px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: url("assets/ui_modal_header_bg.jpg") center / cover no-repeat;
+    border-bottom: 1px solid #D0DFEC;
+  }
+
+  .modal-head h3 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--navy);
+    line-height: 1.1;
+    padding-left: 0.16em;
+  }
+
+  .modal-title-bar { width: 44px; height: 4px; border-radius: 2px; background: var(--yellow); }
+
+  .modal-close {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--navy);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background .14s;
+  }
+
+  .modal-close:hover { background: rgba(30, 53, 80, 0.08); }
+  .modal-close svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
+
+  .modal-body {
+    padding: 14px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .modal-settings-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 0 #C7D8E7;
+    overflow: hidden;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 14px;
+  }
+
+  .setting-row + .setting-row { border-top: 1px solid #E7F0F7; }
+  .setting-title { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .setting-desc { font-size: 11.5px; font-weight: 500; color: var(--navy-muted); margin-top: 2px; }
+
+  .env-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 5px;
+  }
+
+  .env-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #EDF6FE;
+    color: var(--navy-mid);
+    border: 1px solid #D3E4F2;
+  }
+
+  .env-pill.ok { background: #E9F9F1; color: #0E7A46; border-color: #B6E8CE; }
+  .env-pill.warn { background: #FFF8E6; color: #A66E00; border-color: #F2D896; }
+
+  .ba-menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .ba-tile {
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid #C6D8E8;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F6FAFD 100%);
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2.5px 0 #B8CCE0, 0 4px 10px rgba(24, 52, 84, 0.06);
+    transition: background .14s, border-color .14s, transform .1s, box-shadow .1s;
+  }
+
+  .ba-tile:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E8F5FF 100%);
+    border-color: #77C2FA;
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 0 #9AC5E6, 0 7px 15px rgba(18, 138, 250, 0.15);
+  }
+
+  .ba-tile:active { transform: translateY(1.5px); box-shadow: 0 1px 0 #B8CCE0; }
+
+  .ba-tile-icon { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; }
+  .ba-tile-icon img { width: 28px; height: 28px; object-fit: contain; display: block; }
+  .ba-tile-label { flex: 1; text-align: center; padding-right: 12px; }
+
+  .ba-tile.danger {
+    border-color: #EBC0C7;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F6 100%);
+    color: #C43242;
+    box-shadow: 0 2.5px 0 #E2B7BE, 0 4px 10px rgba(196, 50, 66, 0.06);
+  }
+
+  .ba-tile.danger:hover {
+    background: linear-gradient(180deg, #FFFDFD 0%, #FFE6E9 100%);
+    border-color: var(--red);
+    box-shadow: 0 4px 0 #DE9CA6, 0 7px 15px rgba(229, 72, 88, 0.16);
+  }
+
+  .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: #C9D8E6;
+    cursor: pointer;
+    transition: background .16s;
+  }
+
+  .toggle-track::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(18, 42, 70, 0.25);
+    transition: transform .16s;
+  }
+
+  .toggle input:checked + .toggle-track { background: var(--cyan); }
+  .toggle input:checked + .toggle-track::after { transform: translateX(20px); }
+
+  /* ==================== TOAST ==================== */
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 58px;
+    max-width: 440px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    background: rgba(24, 46, 74, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 100;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { border-left: 4px solid var(--green); }
+  .toast.warn { border-left: 4px solid var(--yellow); }
+  .toast.error { border-left: 4px solid var(--red); }
+  .toast.info { border-left: 4px solid var(--cyan-bright); }
+
+  /* ==================== RESPONSIVE BREAKPOINTS (960px -> 2560px) ==================== */
+  @media (max-width: 1040px) {
+    .titlebar { padding: 0 8px 0 12px; gap: 8px; }
+    .nav-pill { padding: 0 12px; font-size: 12px; }
+    .hud-chip { padding: 0 8px; }
+    .hud-chip-inner { font-size: 11.5px; }
+    .ver-tag { display: none; }
+    .info-strip { grid-template-columns: 150px minmax(140px, 1fr) minmax(140px, 1fr); gap: 8px; }
+    .game-title { font-size: 22px; }
+    .footer-note { font-size: 11px; }
+  }
+
+  @media (min-width: 1500px) {
+    .game-title { font-size: 28px; }
+    .game-sub { font-size: 13.5px; }
+    .slide-title { font-size: 22px; }
+    .slide-desc { font-size: 13px; max-width: 290px; }
+    .slide-foot { font-size: 12px; padding: 5px 12px; }
+    .info-card { padding: 11px 14px 12px; }
+    .info-label { font-size: 11.5px; }
+    .hint-box { padding: 10px 14px; }
+    .hint-text { font-size: 12.8px; }
+  }
+
+  /* ==================== REFINED INSET PILL SCROLLBARS ==================== */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(114, 158, 200, 0.42);
+    border: 2.5px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(18, 138, 250, 0.74);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: rgba(11, 108, 209, 0.92);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-corner { background: transparent; }
+
+  .log-box::-webkit-scrollbar-thumb {
+    background: rgba(112, 198, 255, 0.36);
+    border: 2.5px solid transparent;
+    background-clip: content-box;
+  }
+  .log-box::-webkit-scrollbar-thumb:hover {
+    background: rgba(44, 196, 255, 0.72);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP HUD TITLEBAR -->
+  <header class="titlebar" id="titlebar">
+    <div class="brand">
+      <div class="brand-icon-wrap">
+        <img class="brand-icon" src="assets/icon.png" alt="Blue Archive" />
+      </div>
+      <span class="brand-name">蔚蓝档案</span>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-pill active" data-tab="home" type="button"><span>主页</span></button>
+      <button class="nav-pill" data-tab="trainer" type="button"><span>辅助工具</span></button>
+      <button class="nav-pill" data-tab="logs" type="button"><span>运行日志</span></button>
+    </nav>
+
+    <div class="drag-spacer" id="dragArea"></div>
+
+    <!-- Live In-Game Resource HUD -->
+    <div class="hud-resources" id="hudResources">
+      <div class="hud-chip" title="当前信用点">
+        <span class="hud-chip-inner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="5" width="20" height="14" rx="2.5" fill="#F5C324" stroke="#1E3550" stroke-width="1.7"/>
+            <line x1="2" y1="10" x2="22" y2="10" stroke="#1E3550" stroke-width="1.7"/>
+          </svg>
+          <span id="hudCredits">0</span>
+        </span>
+      </div>
+      <div class="hud-chip" title="当前青辉石">
+        <span class="hud-chip-inner">
+          <img class="hud-icon-img" src="assets/ui_icon_pyroxene.png" alt="青辉石" />
+          <span id="hudPyroxene">0</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="titlebar-right">
+      <div class="status-pill" id="topStatusPill" title="点击刷新状态">
+        <span class="status-pill-inner">
+          <span class="status-dot" id="topStatusDot"></span>
+          <span id="topStatusText">检测中...</span>
+        </span>
+      </div>
+      <!-- 3D Slanted Version Card synced 1:1 with Status Pill -->
+      <div class="ver-badge" title="当前游戏版本">
+        <span class="ver-badge-inner">
+          <span class="ver-tag">VER</span>
+          <span id="verBadge">1.96.480345</span>
+        </span>
+      </div>
+      <span class="win-divider"></span>
+      <button class="win-btn" id="btnTopRefresh" title="刷新状态">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button class="win-btn" id="btnMin" title="最小化">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="win-btn" id="btnMax" title="最大化 / 还原">
+        <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+      </button>
+      <button class="win-btn close" id="btnClose" title="关闭启动器">
+        <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <!-- HOME VIEW -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <img class="hero-bg" src="assets/hero.jpg" alt="Blue Archive Key Art" />
+        <div class="hero-scrim"></div>
+
+        <div class="hero-brand">
+          <img class="hero-logo" src="assets/logo.png" alt="Blue Archive" />
+          <div class="hero-ribbon">
+            <span class="hero-badge-yellow"><span>SCHALE</span></span>
+            <span class="hero-badge-glass"><span>基沃托斯桌面指挥终端</span></span>
+          </div>
+        </div>
+
+        <div class="hero-sensei" id="heroSensei">
+          <div class="sensei-lv">
+            <span class="sensei-lv-tag">LV.</span>
+            <span class="sensei-lv-num" id="senseiLv">1</span>
+          </div>
+          <div class="sensei-info">
+            <span class="sensei-name" id="senseiName">老师</span>
+            <span class="sensei-sub" id="senseiFlags">沙勒终端已连接</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="deck">
+        <div class="deck-row">
+          <!-- LEFT COLUMN: SEAMLESS INFINITE LOOP 4-SLIDE CAROUSEL (OFFICIAL IN-GAME CGs) -->
+          <div class="carousel-widget" id="featureCarousel">
+            <div class="carousel-frame" id="carouselFrame">
+              <div class="carousel-viewport">
+                <div class="carousel-track" id="carouselTrack">
+                  <!-- Slide 1: Built-in Trainer -->
+                  <button class="carousel-slide" type="button" data-slide="0">
+                    <img class="slide-art pos-trainer" src="assets/cg_card_trainer.jpg" alt="内置修改器" />
+                    <div class="slide-scrim"></div>
+                    <div class="slide-body">
+                      <div class="slide-top">
+                        <span class="slide-tag tag-yellow"><span>沙勒终端</span></span>
+                        <h2 class="slide-title">内置修改器</h2>
+                        <div class="slide-desc">青辉石、信用点、体力与商店实时调整</div>
+                      </div>
+                      <div class="slide-foot trainer-card-foot">↗ 打开沙勒辅助面板</div>
+                    </div>
+                  </button>
+
+                  <!-- Slide 2: All Recruitment Banners -->
+                  <button class="carousel-slide" type="button" data-slide="1">
+                    <img class="slide-art pos-recruit" src="assets/cg_card_recruit.jpg" alt="全期招募卡池" />
+                    <div class="slide-scrim"></div>
+                    <div class="slide-body">
+                      <div class="slide-top">
+                        <span class="slide-tag tag-pink"><span>特别招募</span></span>
+                        <h2 class="slide-title">全期招募卡池</h2>
+                        <div class="slide-desc">庆典、精选、安可与三星保证随时切换</div>
+                      </div>
+                      <div class="slide-foot">↗ 前往招募卡池管理</div>
+                    </div>
+                  </button>
+
+                  <!-- Slide 3: Total Assault & Grand Assault -->
+                  <button class="carousel-slide" type="button" data-slide="2">
+                    <img class="slide-art pos-raid" src="assets/cg_card_raid.jpg" alt="总力战与大决战" />
+                    <div class="slide-scrim"></div>
+                    <div class="slide-body">
+                      <div class="slide-top">
+                        <span class="slide-tag tag-amber"><span>总力战开放!</span></span>
+                        <h2 class="slide-title">总力战与大决战</h2>
+                        <div class="slide-desc">自由切换历届讨伐首领，随时模拟演习</div>
+                      </div>
+                      <div class="slide-foot">↗ 配置当前讨伐赛季</div>
+                    </div>
+                  </button>
+
+                  <!-- Slide 4: Archive & Gift Delivery -->
+                  <button class="carousel-slide" type="button" data-slide="3">
+                    <img class="slide-art pos-archive" src="assets/cg_card_archive.jpg" alt="档案与礼包直发" />
+                    <div class="slide-scrim"></div>
+                    <div class="slide-body">
+                      <div class="slide-top">
+                        <span class="slide-tag tag-cyan"><span>物资礼盒</span></span>
+                        <h2 class="slide-title">档案与礼包直发</h2>
+                        <div class="slide-desc">往期活动、神名碎片与礼盒一键送达</div>
+                      </div>
+                      <div class="slide-foot">↗ 前往物资发放中心</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <button class="carousel-arrow prev" id="btnCarouselPrev" type="button" title="上一张">
+                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button class="carousel-arrow next" id="btnCarouselNext" type="button" title="下一张">
+                <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+
+            <div class="carousel-bar">
+              <div class="carousel-dots-pill" id="carouselDots" role="tablist" aria-label="功能卡片切换">
+                <button class="carousel-dot active" type="button" data-index="0" aria-label="内置修改器"></button>
+                <button class="carousel-dot" type="button" data-index="1" aria-label="全期招募卡池"></button>
+                <button class="carousel-dot" type="button" data-index="2" aria-label="总力战与大决战"></button>
+                <button class="carousel-dot" type="button" data-index="3" aria-label="档案与礼包直发"></button>
+              </div>
+              <div class="carousel-meta">
+                <span id="carouselCaption">沙勒终端</span>
+                <span class="carousel-counter" id="carouselCounter">01 / 04</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: GAME CONTROL DECK -->
+          <div class="deck-right">
+            <div class="game-head">
+              <div class="title-block">
+                <div class="title-line">
+                  <h1 class="game-title">蔚蓝档案</h1>
+                  <span class="title-accent"></span>
+                </div>
+                <div class="game-sub">
+                  <span id="subServerLabel">沙勒桌面端 · 一键启动畅玩</span>
+                </div>
+              </div>
+
+              <div class="cta-group">
+                <!-- Generated Straight Rounded-Rectangular Blue Archive CTA -->
+                <button class="btn-play" id="btnLaunch" type="button">
+                  <span class="btn-play-content">
+                    <span id="btnLaunchIcon" style="display:inline-flex;align-items:center;">
+                      <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    </span>
+                    <span id="btnLaunchText">开始游戏</span>
+                  </span>
+                </button>
+                <button class="btn-gear" id="btnSettings" type="button" title="选单">
+                  <img src="assets/ui_icon_gear.png" alt="选单" />
+                </button>
+              </div>
+            </div>
+
+            <!-- 3-Column Mode / Directory / Account Strip -->
+            <div class="info-strip">
+              <div class="info-card">
+                <span class="info-label">运行模式</span>
+                <div class="mode-switch">
+                  <button class="mode-btn" id="modeOffline" type="button">纯离线</button>
+                  <button class="mode-btn active" id="modeOnline" type="button">完整模式</button>
+                </div>
+              </div>
+
+              <div class="info-card" id="gameDirCard">
+                <div class="info-label-row">
+                  <span class="info-label">游戏目录</span>
+                  <button class="inline-change-btn" id="btnBrowseGameDirInline" type="button" title="选择其他位置的游戏目录">更改</button>
+                </div>
+                <button class="path-link" id="btnGameDir" type="button" title="点击打开游戏目录">
+                  <img src="assets/ui_icon_folder.png" alt="" />
+                  <span class="path-text" id="gameDirText">自动探测中...</span>
+                </button>
+              </div>
+
+              <div class="info-card">
+                <span class="info-label">当前档案</span>
+                <div class="account-val" id="accountText">环境已就绪 · 等待进入游戏</div>
+              </div>
+            </div>
+
+            <!-- Live Hint & Busy Progress -->
+            <div class="hint-box">
+              <div class="hint-row">
+                <span class="hint-pip" id="hintPip"></span>
+                <div class="hint-text" id="hintText">运行环境已就绪，点击「开始游戏」即可前往基沃托斯。</div>
+              </div>
+              <div class="busy-bar" id="busyBar"><div class="busy-bar-inner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="footer-actions">
+          <button class="btn-trainer-pill" id="btnFooterTrainer" type="button">
+            <img class="btn-icon-sm" src="assets/ui_icon_start.png" alt="" />
+            <span>沙勒辅助工具</span>
+          </button>
+          <button class="btn-soft" id="btnFooterLogs" type="button">
+            <img class="btn-icon-sm" src="assets/ui_icon_logs.png" alt="" />
+            <span>运行日志</span>
+          </button>
+          <button class="btn-soft danger" id="btnFooterStop" type="button" style="display:none">
+            <img class="btn-icon-sm" src="assets/ui_icon_stop.png" alt="" />
+            <span>停止后台服务</span>
+          </button>
+        </div>
+        <div class="footer-note">退出启动器时自动清理运行环境并还原游戏文件</div>
+      </footer>
+    </section>
+
+    <!-- EMBEDDED TRAINER VIEW -->
+    <section class="view trainer-view" id="view-trainer">
+      <div class="trainer-bar">
+        <div class="trainer-bar-title">
+          <span class="trainer-bar-tag"><span>SCHALE</span></span>
+          <span>沙勒辅助工具面板</span>
+        </div>
+        <div class="filter-group">
+          <button class="btn-soft" id="btnTrainerBack" type="button">返回主页</button>
+          <button class="btn-soft" id="btnTrainerReload" type="button">刷新面板</button>
+          <button class="btn-soft" id="btnTrainerOpenBrowser" type="button">浏览器打开</button>
+        </div>
+      </div>
+      <div class="trainer-frame-wrap">
+        <div class="trainer-loading" id="trainerLoading">
+          <div class="trainer-loading-bar"></div>
+          <div>正在载入沙勒辅助工具面板...</div>
+        </div>
+        <iframe class="trainer-frame" id="trainerFrame" title="蔚蓝档案辅助面板"></iframe>
+      </div>
+    </section>
+
+    <!-- LIVE LOGS VIEW -->
+    <section class="view logs-view" id="view-logs">
+      <div class="logs-toolbar">
+        <div class="filter-group">
+          <button class="btn-soft active-filter" data-filter="ALL" type="button">全部</button>
+          <button class="btn-soft" data-filter="Server" type="button">核心服务</button>
+          <button class="btn-soft" data-filter="Proxy" type="button">网络组件</button>
+          <button class="btn-soft" data-filter="Launcher" type="button">启动器</button>
+        </div>
+        <div class="filter-group">
+          <button class="btn-soft" id="btnCopyLogs" type="button">复制日志</button>
+          <button class="btn-soft" id="btnClearLogs" type="button">清空</button>
+          <button class="btn-soft" id="btnOpenLogsDir" type="button">打开日志目录</button>
+        </div>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </section>
+  </main>
+
+  <!-- BLUE ARCHIVE "選單"-STYLE SETTINGS & PORTABLE DEPLOYMENT MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="选单">
+      <div class="modal-head">
+        <h3>选单</h3>
+        <span class="modal-title-bar"></span>
+        <button class="modal-close" id="btnCloseModal" type="button" title="关闭">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-settings-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">退出时自动停止服务并还原文件</div>
+              <div class="setting-desc">关闭启动器窗口时自动停止后台服务，并恢复原版游戏文件</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="chkAutoStop" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">本机环境与跨机部署自检</div>
+              <div class="env-pills" id="envPills">
+                <span class="env-pill" id="pillGame">游戏目录：检测中</span>
+                <span class="env-pill" id="pillRuntime">运行组件：检测中</span>
+                <span class="env-pill" id="pillCert">安全证书：检测中</span>
+                <span class="env-pill" id="pillAdmin">系统权限：检测中</span>
+              </div>
+            </div>
+            <button class="btn-soft" id="btnInstallCa" type="button" style="flex-shrink:0">
+              <img class="btn-icon-sm" src="assets/ui_icon_cert.png" alt="" />
+              <span>安装安全证书</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2-Column Blue Archive Beveled White Action Tiles (8 balanced tiles) -->
+        <div class="ba-menu-grid">
+          <button class="ba-tile" id="btnBrowseGameDirModal" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_folder.png" alt="" /></span>
+            <span class="ba-tile-label">更改游戏目录</span>
+          </button>
+
+          <button class="ba-tile" id="btnAutoDetectGame" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_restart.png" alt="" /></span>
+            <span class="ba-tile-label">自动探测游戏</span>
+          </button>
+
+          <button class="ba-tile" id="btnStartServerOnly" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_start.png" alt="" /></span>
+            <span class="ba-tile-label">启动后台服务</span>
+          </button>
+
+          <button class="ba-tile" id="btnRestartSrv" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_restart.png" alt="" /></span>
+            <span class="ba-tile-label">重启后台服务</span>
+          </button>
+
+          <button class="ba-tile" id="btnOpenExternalTrainer" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_browser.png" alt="" /></span>
+            <span class="ba-tile-label">浏览器面板</span>
+          </button>
+
+          <button class="ba-tile" id="btnCreateShortcut" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_pyroxene.png" alt="" /></span>
+            <span class="ba-tile-label">创建桌面快捷方式</span>
+          </button>
+
+          <button class="ba-tile" id="btnStopSrvModal" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_stop.png" alt="" /></span>
+            <span class="ba-tile-label">停止后台服务</span>
+          </button>
+
+          <button class="ba-tile danger" id="btnRestoreClient" type="button">
+            <span class="ba-tile-icon"><img src="assets/ui_icon_restore.png" alt="" /></span>
+            <span class="ba-tile-label">恢复原版文件</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  const post = (payload) => window.chrome?.webview?.postMessage(payload);
+
+  let state = null;
+  let allLogs = [];
+  let logFilter = 'ALL';
+  let activeTab = 'home';
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  const PLAY_SVG = '<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const RUNNING_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>';
+  const BUSY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-6.36 2.64"/></svg>';
+
+  // ==================== SEAMLESS INFINITE-LOOP CAROUSEL (4 -> 1 forward, 1 -> 4 backward) ====================
+  const SLIDE_META = ['沙勒终端', '全期招募', '总力战赛季', '档案与礼盒'];
+  const SLIDE_COUNT = SLIDE_META.length;
+  const track = $('carouselTrack');
+  const originalSlides = Array.from(track.children);
+
+  // Build cloned ends: [Clone(4), Slide1, Slide2, Slide3, Slide4, Clone(1)]
+  const headClone = originalSlides[SLIDE_COUNT - 1].cloneNode(true);
+  const tailClone = originalSlides[0].cloneNode(true);
+  headClone.setAttribute('aria-hidden', 'true');
+  tailClone.setAttribute('aria-hidden', 'true');
+  track.insertBefore(headClone, originalSlides[0]);
+  track.appendChild(tailClone);
+
+  let trackPos = 1; // 1..SLIDE_COUNT are real slides; 0 = Clone(4), SLIDE_COUNT+1 = Clone(1)
+  let logicalIdx = 0;
+  let carouselTimer = null;
+  let snapFallbackTimer = null;
+  let carouselPaused = false;
+  let wheelLockUntil = 0;
+
+  function updateCarouselIndicators(idx) {
+    logicalIdx = ((idx % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
+    document.querySelectorAll('#carouselDots .carousel-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === logicalIdx);
+    });
+    $('carouselCaption').textContent = SLIDE_META[logicalIdx];
+    $('carouselCounter').textContent = `0${logicalIdx + 1} / 0${SLIDE_COUNT}`;
+  }
+
+  function applyTrackTransform(pos, animate) {
+    track.style.transition = animate ? 'transform 0.50s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+    track.style.transform = `translateX(-${pos * 100}%)`;
+  }
+
+  function settleLoopBoundary() {
+    clearTimeout(snapFallbackTimer);
+    if (trackPos === SLIDE_COUNT + 1) {
+      trackPos = 1;
+      applyTrackTransform(trackPos, false);
+      void track.offsetWidth;
+    } else if (trackPos === 0) {
+      trackPos = SLIDE_COUNT;
+      applyTrackTransform(trackPos, false);
+      void track.offsetWidth;
+    }
+  }
+
+  track.addEventListener('transitionend', (ev) => {
+    if (ev.target !== track || ev.propertyName !== 'transform') return;
+    settleLoopBoundary();
+  });
+
+  function stepCarousel(delta) {
+    // If currently sitting on a boundary clone during fast clicks, snap seamlessly first
+    if (trackPos === 0 || trackPos === SLIDE_COUNT + 1) {
+      settleLoopBoundary();
+    }
+    trackPos += delta;
+    applyTrackTransform(trackPos, true);
+    updateCarouselIndicators(trackPos - 1);
+
+    clearTimeout(snapFallbackTimer);
+    if (trackPos === 0 || trackPos === SLIDE_COUNT + 1) {
+      snapFallbackTimer = setTimeout(settleLoopBoundary, 560);
+    }
+  }
+
+  function jumpToSlide(targetIdx) {
+    if (trackPos === 0 || trackPos === SLIDE_COUNT + 1) {
+      settleLoopBoundary();
+    }
+    const cleanIdx = ((targetIdx % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
+    // Choose seamless forward wrap if jumping from last -> first via dot/control
+    if (logicalIdx === SLIDE_COUNT - 1 && cleanIdx === 0) {
+      stepCarousel(1);
+      return;
+    }
+    if (logicalIdx === 0 && cleanIdx === SLIDE_COUNT - 1) {
+      stepCarousel(-1);
+      return;
+    }
+    trackPos = cleanIdx + 1;
+    applyTrackTransform(trackPos, true);
+    updateCarouselIndicators(cleanIdx);
+  }
+
+  function resetCarouselTimer() {
+    clearInterval(carouselTimer);
+    carouselTimer = setInterval(() => {
+      if (!carouselPaused && activeTab === 'home') {
+        stepCarousel(1);
+      }
+    }, 4600);
+  }
+
+  $('btnCarouselPrev').onclick = (ev) => {
+    ev.stopPropagation();
+    stepCarousel(-1);
+    resetCarouselTimer();
+  };
+
+  $('btnCarouselNext').onclick = (ev) => {
+    ev.stopPropagation();
+    stepCarousel(1);
+    resetCarouselTimer();
+  };
+
+  document.querySelectorAll('#carouselDots .carousel-dot').forEach((dot) => {
+    dot.onclick = () => {
+      jumpToSlide(Number(dot.dataset.index || 0));
+      resetCarouselTimer();
+    };
+  });
+
+  const carouselWidget = $('featureCarousel');
+  carouselWidget.addEventListener('mouseenter', () => { carouselPaused = true; });
+  carouselWidget.addEventListener('mouseleave', () => { carouselPaused = false; });
+  carouselWidget.addEventListener('wheel', (ev) => {
+    const now = Date.now();
+    if (now < wheelLockUntil) return;
+    if (Math.abs(ev.deltaY) + Math.abs(ev.deltaX) < 12) return;
+    ev.preventDefault();
+    wheelLockUntil = now + 340;
+    const dir = (ev.deltaY || ev.deltaX) > 0 ? 1 : -1;
+    stepCarousel(dir);
+    resetCarouselTimer();
+  }, { passive: false });
+
+  track.querySelectorAll('.carousel-slide').forEach((slide) => {
+    slide.onclick = () => post({ action: 'tab.switch', tab: 'trainer' });
+  });
+
+  applyTrackTransform(trackPos, false);
+  updateCarouselIndicators(0);
+  resetCarouselTimer();
+
+  function setTrainerFootText(text) {
+    document.querySelectorAll('.trainer-card-foot').forEach((el) => {
+      el.textContent = text;
+    });
+  }
+
+  // ==================== WINDOW DRAG & CHROME CONTROLS ====================
+  const dragTrigger = (ev) => {
+    if (ev.button !== 0) return;
+    if (ev.target.closest('button, nav, .status-pill, .ver-badge, .hud-chip')) return;
+    post({ action: 'window.drag' });
+  };
+  $('titlebar').addEventListener('mousedown', dragTrigger);
+  $('dragArea').addEventListener('dblclick', () => post({ action: 'window.toggleMaximize' }));
+
+  $('btnMin').onclick = () => post({ action: 'window.minimize' });
+  $('btnMax').onclick = () => post({ action: 'window.toggleMaximize' });
+  $('btnClose').onclick = () => post({ action: 'window.close' });
+  $('topStatusPill').onclick = () => post({ action: 'state.refresh' });
+
+  $('btnTopRefresh').onclick = () => {
+    if (activeTab === 'trainer') {
+      post({ action: 'action.reloadTrainer' });
+    } else if (state && (state.serverRunning || state.proxyRunning)) {
+      post({ action: 'action.restartServices' });
+    } else {
+      post({ action: 'state.refresh' });
+    }
+  };
+
+  // ==================== NAVIGATION & ACTIONS ====================
+  document.querySelectorAll('.nav-pill').forEach((btn) => {
+    btn.onclick = () => post({ action: 'tab.switch', tab: btn.dataset.tab });
+  });
+
+  $('btnFooterTrainer').onclick = () => post({ action: 'tab.switch', tab: 'trainer' });
+  $('btnFooterLogs').onclick = () => post({ action: 'tab.switch', tab: 'logs' });
+  $('btnFooterStop').onclick = () => post({ action: 'action.stopServices' });
+  $('btnLaunch').onclick = () => post({ action: 'action.launchGame' });
+
+  $('modeOffline').onclick = () => post({ action: 'settings.update', offlineMode: true });
+  $('modeOnline').onclick = () => post({ action: 'settings.update', offlineMode: false });
+
+  $('btnGameDir').onclick = () => {
+    if (state && !state.gameFound) {
+      post({ action: 'action.browseGameDir' });
+    } else {
+      post({ action: 'action.openFolder', target: 'game' });
+    }
+  };
+  $('btnBrowseGameDirInline').onclick = () => post({ action: 'action.browseGameDir' });
+  $('btnOpenLogsDir').onclick = () => post({ action: 'action.openFolder', target: 'logs' });
+
+  // ==================== SETTINGS MODAL ====================
+  const setModal = (open) => {
+    $('settingsModal').classList.toggle('open', open);
+  };
+  $('btnSettings').onclick = () => setModal(true);
+  $('btnCloseModal').onclick = () => setModal(false);
+  $('settingsModal').onclick = (ev) => {
+    if (ev.target === $('settingsModal')) setModal(false);
+  };
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && $('settingsModal').classList.contains('open')) setModal(false);
+  });
+
+  // ==================== EMBEDDED TRAINER VIEW ====================
+  let trainerLoadedUrl = '';
+  const loadTrainerIframe = (url, forceReload = false) => {
+    const frame = $('trainerFrame');
+    const loading = $('trainerLoading');
+    if (forceReload || trainerLoadedUrl !== url || !frame.getAttribute('src')) {
+      loading.classList.remove('hidden');
+      trainerLoadedUrl = url;
+      frame.src = forceReload ? `${url}?t=${Date.now()}` : url;
+    }
+  };
+  $('trainerFrame').addEventListener('load', () => {
+    if ($('trainerFrame').getAttribute('src')) {
+      $('trainerLoading').classList.add('hidden');
+    }
+  });
+  $('btnTrainerBack').onclick = () => post({ action: 'tab.switch', tab: 'home' });
+  $('btnTrainerReload').onclick = () => post({ action: 'action.reloadTrainer' });
+  $('btnTrainerOpenBrowser').onclick = () => post({ action: 'action.openTrainerExternal' });
+
+  $('chkAutoStop').onchange = (ev) => post({ action: 'settings.update', autoStopOnExit: ev.target.checked });
+  $('btnInstallCa').onclick = () => post({ action: 'action.installCa' });
+  $('btnBrowseGameDirModal').onclick = () => { setModal(false); post({ action: 'action.browseGameDir' }); };
+  $('btnAutoDetectGame').onclick = () => { setModal(false); post({ action: 'action.autoDetectGameDir' }); };
+  $('btnStartServerOnly').onclick = () => { setModal(false); post({ action: 'action.startServerOnly' }); };
+  $('btnRestartSrv').onclick = () => { setModal(false); post({ action: 'action.restartServices' }); };
+  $('btnStopSrvModal').onclick = () => { setModal(false); post({ action: 'action.stopServices' }); };
+  $('btnOpenExternalTrainer').onclick = () => { setModal(false); post({ action: 'action.openTrainerExternal' }); };
+  $('btnCreateShortcut').onclick = () => { setModal(false); post({ action: 'action.createDesktopShortcut' }); };
+  $('btnRestoreClient').onclick = () => {
+    if (confirm('将从原版备份恢复游戏文件并校验完整性，是否继续？')) {
+      setModal(false);
+      post({ action: 'action.restoreClient' });
+    }
+  };
+
+  // ==================== LOGS VIEW ====================
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.onclick = () => {
+      logFilter = btn.dataset.filter;
+      document.querySelectorAll('[data-filter]').forEach((b) => {
+        b.classList.toggle('active-filter', b === btn);
+      });
+      renderLogs();
+    };
+  });
+
+  $('btnClearLogs').onclick = () => post({ action: 'action.clearLogs' });
+  $('btnCopyLogs').onclick = async () => {
+    const text = filteredLogs().map((l) => `[${l.time}] [${l.source}] ${l.message}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('ok', `已复制 ${filteredLogs().length} 条日志到剪贴板`);
+    } catch {
+      showToast('warn', '剪贴板写入失败');
+    }
+  };
+
+  function filteredLogs() {
+    if (logFilter === 'ALL') return allLogs;
+    return allLogs.filter((l) => l.source === logFilter);
+  }
+
+  function appendLogDom(item) {
+    const box = $('logBox');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    const row = document.createElement('div');
+    row.className = 'log-line';
+
+    const t = document.createElement('span');
+    t.className = 'log-time';
+    t.textContent = item.time;
+
+    const s = document.createElement('span');
+    s.className = `log-src ${item.source}`;
+    s.textContent = `[${item.source}]`;
+
+    const m = document.createElement('span');
+    m.className = `log-msg ${item.level}`;
+    m.textContent = item.message;
+
+    row.append(t, s, m);
+    box.appendChild(row);
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  function renderLogs() {
+    const box = $('logBox');
+    box.innerHTML = '';
+    for (const item of filteredLogs()) appendLogDom(item);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setTabUi(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.nav-pill').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${tab}`));
+    if (tab === 'logs') renderLogs();
+  }
+
+  function showToast(kind, message) {
+    const el = $('toast');
+    el.className = `toast show ${kind || 'info'}`;
+    el.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+  }
+
+  function setEnvPill(id, text, ok) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = `env-pill ${ok ? 'ok' : 'warn'}`;
+  }
+
+  // ==================== STATE SYNC ====================
+  function applyState(s) {
+    state = s;
+    $('verBadge').textContent = s.gameVersion;
+    $('gameDirCard').classList.toggle('missing-warn', !s.gameFound);
+    $('gameDirText').textContent = s.gameFound ? s.gameDir : '未检测到游戏目录，点击选择';
+    $('btnGameDir').title = s.gameFound
+      ? `打开游戏目录（${s.gameDirSource || '已识别'}）：${s.gameDir}`
+      : '点击选择 BlueArchive.exe 所在目录';
+
+    $('modeOffline').classList.toggle('active', s.offlineMode);
+    $('modeOnline').classList.toggle('active', !s.offlineMode);
+    $('chkAutoStop').checked = s.autoStopOnExit;
+
+    // Top status pill
+    const dot = $('topStatusDot');
+    dot.className = 'status-dot';
+    if (s.gameRunning) {
+      dot.classList.add('game');
+      $('topStatusText').textContent = '游戏运行中';
+    } else if (s.serverRunning && s.proxyRunning) {
+      dot.classList.add('ok');
+      $('topStatusText').textContent = '运行环境就绪';
+    } else if (s.serverRunning) {
+      dot.classList.add('ok');
+      $('topStatusText').textContent = '后台服务在线';
+    } else {
+      $('topStatusText').textContent = '等待启动';
+    }
+
+    // Primary Launch CTA
+    const btn = $('btnLaunch');
+    btn.disabled = s.busy;
+    btn.classList.toggle('running', s.gameRunning && !s.busy);
+    if (s.busy) {
+      $('btnLaunchIcon').innerHTML = BUSY_SVG;
+      $('btnLaunchText').textContent = '准备中...';
+    } else if (s.gameRunning) {
+      $('btnLaunchIcon').innerHTML = RUNNING_SVG;
+      $('btnLaunchText').textContent = '游戏运行中';
+    } else {
+      $('btnLaunchIcon').innerHTML = PLAY_SVG;
+      $('btnLaunchText').textContent = '开始游戏';
+    }
+
+    $('btnFooterStop').style.display = (s.serverRunning || s.proxyRunning) ? 'inline-flex' : 'none';
+
+    // Sensei Profile & Live Top Resource HUD
+    const hasProfile = Boolean(s.trainer && s.trainer.accountName);
+    $('hudResources').classList.toggle('visible', hasProfile);
+    $('heroSensei').classList.toggle('visible', hasProfile);
+
+    if (hasProfile) {
+      const flags = [];
+      if (s.trainer.infiniteAp) flags.push('无限体力');
+      if (s.trainer.unlimitedCashShop) flags.push('商店畅购');
+      const suffix = flags.length ? ` · ${flags.join(' / ')}` : '';
+      $('accountText').textContent = `${s.trainer.accountName} (Lv.${s.trainer.accountLevel ?? 1})${suffix}`;
+      setTrainerFootText(`↗ 青辉石 ${(s.trainer.pyroxene ?? 0).toLocaleString()} · 点击调整`);
+      $('hudCredits').textContent = (s.trainer.credits ?? 0).toLocaleString();
+      $('hudPyroxene').textContent = (s.trainer.pyroxene ?? 0).toLocaleString();
+      $('senseiLv').textContent = String(s.trainer.accountLevel ?? 1);
+      $('senseiName').textContent = s.trainer.accountName;
+      $('senseiFlags').textContent = flags.length ? flags.join(' · ') : '沙勒终端已连接';
+    } else if (s.serverRunning) {
+      $('accountText').textContent = '服务已就绪 · 等待进入游戏';
+      setTrainerFootText('↗ 服务已在线 · 点击打开面板');
+    } else if (!s.gameFound) {
+      $('accountText').textContent = '待指定游戏目录';
+      setTrainerFootText('↗ 点击打开沙勒辅助面板');
+    } else {
+      $('accountText').textContent = s.hasMitmCa ? '环境正常 · 点击开始游戏' : '需要安装本地安全证书';
+      setTrainerFootText('↗ 点击打开沙勒辅助面板');
+    }
+
+    // Hint & Progress
+    const kind = s.busy ? 'ok' : (s.hintKind || 'info');
+    $('hintPip').className = `hint-pip ${kind}`;
+    const hintEl = $('hintText');
+    hintEl.className = `hint-text ${kind}`;
+    hintEl.textContent = s.busy ? (s.busyText || '正在准备...') : s.hintText;
+    $('busyBar').classList.toggle('show', s.busy);
+
+    // Modal Environment & Cross-PC Self-Check Pills
+    setEnvPill('pillGame', `游戏目录：${s.gameFound ? (s.gameDirSource || '已就绪') : '未找到'}`, s.gameFound);
+    setEnvPill('pillRuntime', `便携组件：${s.portableRuntimeReady ? '完整' : '缺失'}`, s.portableRuntimeReady);
+    setEnvPill('pillCert', `安全证书：${s.hasMitmCa ? '已信任' : '待安装'}`, s.hasMitmCa);
+    setEnvPill('pillAdmin', `系统权限：${s.isAdmin ? '管理员' : '普通'}`, s.isAdmin);
+  }
+
+  const MAX_ICON_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>';
+  const RESTORE_ICON_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="11" height="11" rx="1.5"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H17.5A1.5 1.5 0 0 1 19 6.5V14.5A1.5 1.5 0 0 1 17.5 16H16"/></svg>';
+
+  window.chrome?.webview?.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (!msg || !msg.type) return;
+    switch (msg.type) {
+      case 'windowState': {
+        const isMax = Boolean(msg.maximized);
+        document.querySelector('.app')?.classList.toggle('maximized', isMax);
+        const maxBtn = $('btnMax');
+        if (maxBtn) {
+          maxBtn.innerHTML = isMax ? RESTORE_ICON_SVG : MAX_ICON_SVG;
+          maxBtn.title = isMax ? '向下还原' : '最大化';
+        }
+        break;
+      }
+      case 'state':
+        applyState(msg.payload);
+        break;
+      case 'logs':
+        allLogs = msg.items || [];
+        if (activeTab === 'logs') renderLogs();
+        break;
+      case 'log':
+        allLogs.push(msg.payload);
+        if (allLogs.length > 800) allLogs.shift();
+        if (activeTab === 'logs' && (logFilter === 'ALL' || msg.payload.source === logFilter)) {
+          appendLogDom(msg.payload);
+        }
+        break;
+      case 'tabChanged':
+        setTabUi(msg.tab);
+        if (msg.tab === 'trainer' && msg.trainerUrl) {
+          loadTrainerIframe(msg.trainerUrl, false);
+        }
+        break;
+      case 'trainerReload':
+        if (msg.url) {
+          loadTrainerIframe(msg.url, true);
+        }
+        break;
+      case 'toast':
+        showToast(msg.kind, msg.message);
+        break;
+    }
+  });
+})();
+</script>
+</body>
+</html>

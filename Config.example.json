@@ -1,0 +1,48 @@
+{
+  "ServerConfiguration": {
+    "GameVersion": "1.96.480345",
+    "AuthCurrentVersion": 480789,
+    "HostAddress": "127.0.0.1",
+    "HostPort": "5000",
+    "GatewayPort": "5100",
+    "EnableGateway": true,
+    "GatewayRsaPrivateKeyPem": "",
+    "GatewayRsaPrivateKeyPath": "",
+    "GatewayRsaPublicKeyPem": "",
+    "GatewayRsaPublicKeyPath": "",
+    "ClientInstallDirectory": "",
+    "AutoPatchClientMetadata": true,
+    "AutoPatchClientSteamOffline": true,
+    "AutoPatchClientGamescaleIas": true,
+    "AutoPatchClientInfaceConfig": false,
+    "AutoManageGrap64": true,
+    "AutoManageSteamEmu": true,
+    "AutoPatchClientBanners": true,
+    "AutoPatchClientStoreUrl": true,
+    "RegionDisplayText": "",
+    "SQLProvider": "SQLite3",
+    "SQLConnectionString": "Data Source=shittim.sqlite3",
+    "UseEncryption": false,
+    "BypassAuthentication": false,
+    "SelectedAccountId": 0,
+    "UseCustomExcel": false,
+    "KoyukiIncident": false,
+    "AutoCheckVersion": true,
+    "AutoUpdateVersion": true,
+    "AutoUpdateResources": true,
+    "AdminApiKey": "",
+    "ExcelDbSqlCipherKey": "",
+    "ExcelDbSqlCipherLicense": "",
+    "ServerInfoUrl": "",
+    "PacketLogging": {
+      "RequestPacket": true,
+      "ResponsePacket": false,
+      "WireDump": false
+    }
+  },
+  "IrcConfiguration": {
+    "IrcAddress": "127.0.0.1",
+    "IrcPort": 6667,
+    "IrcPassword": "mx123"
+  }
+}

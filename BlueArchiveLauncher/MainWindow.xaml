@@ -1,0 +1,52 @@
+<Window x:Class="BlueArchiveLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="蔚蓝档案"
+        Width="1120"
+        Height="690"
+        MinWidth="960"
+        MinHeight="610"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#EAF3FA">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            CornerRadius="0"
+                            GlassFrameThickness="1"
+                            ResizeBorderThickness="6"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid" Background="#EAF3FA">
+        <!-- Single WebView2 shell hosting titlebar, home launcher deck, embedded Trainer iframe, logs, and settings modal -->
+        <wv2:WebView2 x:Name="ShellWebView"
+                      DefaultBackgroundColor="#FFEAF3FA" />
+
+        <!-- Initial loading overlay while WebView2 boots (~150ms, eliminates any flash) -->
+        <Grid x:Name="BootOverlay" Background="#EAF3FA">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="蔚蓝档案"
+                           Foreground="#1F3550"
+                           FontFamily="Noto Sans SC, MiSans, Microsoft YaHei UI"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+                <Border Width="42"
+                        Height="4"
+                        CornerRadius="2"
+                        Background="#FFE033"
+                        Margin="0,8,0,10"
+                        HorizontalAlignment="Center" />
+                <TextBlock Text="正在连接沙勒终端..."
+                           Foreground="#5A7692"
+                           FontFamily="Noto Sans SC, MiSans, Microsoft YaHei UI"
+                           FontSize="12.5"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

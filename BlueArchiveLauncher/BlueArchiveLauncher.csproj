@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BlueArchiveLauncher</AssemblyName>
+    <RootNamespace>BlueArchiveLauncher</RootNamespace>
+    <ApplicationIcon Condition="Exists('Assets\BlueArchive.ico')">Assets\BlueArchive.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyVersion>1.96.480.345</AssemblyVersion>
+    <FileVersion>1.96.480.345</FileVersion>
+    <InformationalVersion>1.96.480345</InformationalVersion>
+    <Product>Blue Archive Launcher</Product>
+    <Company>SCHALE</Company>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\BlueArchive.ico" Condition="Exists('Assets\BlueArchive.ico')" />
+    <Content Include="UI\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
