@@ -30,7 +30,7 @@
 ├── Shittim-Server/               # 二开服务端源码、辅助面板、单元测试与回环反代脚本
 ├── tools/
 │   ├── run_mitmdump.py           # 免 venv 路径依赖的便携网络组件入口
-│   └── extract_game_assets.ps1   # 从本机正版游戏提取启动器 CG 与图标（不随仓库分发）
+│   └── extract_game_assets.ps1   # 可选：从本机正版游戏重新提取/刷新启动器 CG 与图标
 ├── Config.example.json           # 服务端配置模板
 ├── 启动蔚蓝档案.vbs               # 任意盘符通用无黑框启动入口
 └── 其他电脑部署说明.txt           # 跨机便携迁移指南
@@ -47,30 +47,36 @@
 - Python 3.13 + `mitmproxy`（用于本地回环转发脚本）
 - 本地已安装 Steam 版《蔚蓝档案》（1.96.480345）
 
-### 1. 从本机游戏提取官方 CG 与图标（可选但推荐）
-本仓库不包含游戏官方版权 CG 与图标；构建启动器前运行一次即可从你本机游戏目录无损提取：
+> **说明**：仓库仅包含源码与启动器 UI 素材（含图标与轮播 CG），不含预编译产物与第三方二进制组件。若从源码构建并配合桌面启动器运行，除执行下方 `dotnet publish` 外，还需按当前启动器路径要求准备：
+> - `tools/dotnet/dotnet.exe`（便携 .NET 10 运行时）
+> - `tools/python313/python.exe` + `tools/mitm-venv/Lib/site-packages`（或 `tools/mitm-venv/Scripts/mitmdump.exe`）
+> - `server_standalone/grap64_stub.dll`（NGS 桩模块）
+> - `server_standalone/steam_emu/steam_api64.dll`（Goldberg Steam Emulator `gbe_fork` regular x64，仅脱机免开 Steam 启动必需）
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\extract_game_assets.ps1
-```
-
-### 2. 构建服务端与启动器
+### 1. 构建服务端与启动器
 ```powershell
 # 构建并发布服务端
 dotnet publish Shittim-Server\Shittim-Server\Shittim-Server.csproj -c Release -r win-x64 -o server_standalone
 
 # 复制配置模板（启动器首次运行时会自动探测并写入 ClientInstallDirectory）
+New-Item -ItemType Directory -Force server_standalone\Config | Out-Null
 Copy-Item Config.example.json server_standalone\Config\Config.json
 
 # 构建并发布桌面启动器
 dotnet publish BlueArchiveLauncher\BlueArchiveLauncher.csproj -c Release -r win-x64 --self-contained true -o launcher_app
 ```
 
-### 3. 启动
-双击 `启动蔚蓝档案.vbs` 或运行 `launcher_app\BlueArchiveLauncher.exe`（需管理员权限以配置本地回环映射与安全证书）。
+*(可选)* 如需从本机新版游戏客户端重新提取/替换启动器 CG 与图标，可运行：
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\extract_game_assets.ps1
+```
+
+### 2. 首次启动与资源拉取
+1. 双击 `启动蔚蓝档案.vbs` 或运行 `launcher_app\BlueArchiveLauncher.exe`（需管理员权限以配置本地回环映射与 `mitmproxy` 根证书）。
+2. 首次启动需联网，服务端会自动从官方 CDN 拉取 `ExcelDB.db`、`Excel.zip` 等数据表到 `server_standalone/Resources/Downloaded/`；拉取完成后即可在启动器内切换「离线模式」纯脱机运行。
 
 ---
 
 ## 致谢
 - 服务端核心协议与基础架构基于 [KiyoEditz/Shittim-Server](https://github.com/KiyoEditz/Shittim-Server)（`82332ea`）进行二次开发。
-- 本项目仅供本地学习、研究与离线体验使用，不包含任何官方游戏本体、资源包或版权美术素材。
+- 本项目仅供本地学习、研究与离线体验使用，不包含任何官方游戏本体或完整资源包。

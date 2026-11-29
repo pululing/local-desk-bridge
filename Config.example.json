@@ -31,9 +31,6 @@
     "AutoUpdateVersion": true,
     "AutoUpdateResources": true,
     "AdminApiKey": "",
-    "ExcelDbSqlCipherKey": "",
-    "ExcelDbSqlCipherLicense": "",
-    "ServerInfoUrl": "",
     "PacketLogging": {
       "RequestPacket": true,
       "ResponsePacket": false,

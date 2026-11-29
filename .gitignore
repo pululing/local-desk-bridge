@@ -40,12 +40,7 @@ Shittim-Server/Shittim-Server/Resources/Downloaded/
 Shittim-Server/Shittim-Server/Resources/Dumped/
 Shittim-Server/Shittim-Server/Resources/Custom/
 
-# Copyrighted official game CGs, banners & icons (extracted locally via tools/extract_game_assets.ps1)
-BlueArchiveLauncher/Assets/BlueArchive.ico
-BlueArchiveLauncher/UI/assets/hero.jpg
-BlueArchiveLauncher/UI/assets/logo.png
-BlueArchiveLauncher/UI/assets/icon.png
-BlueArchiveLauncher/UI/assets/cg_card_*.jpg
+# Official gacha banner images (excluded by preference)
 Shittim-Server/Shittim-Server/Data/Banner/official_gacha_*.png
 
 # OS & temp files
