@@ -752,10 +752,45 @@ public sealed class LauncherEngine : IDisposable
         psi.Environment["SHITTIM_CLIENT_STEAM_EMU_DLL_PATH"] = Path.Combine(Paths.ServerDir, "steam_emu", "steam_api64.dll");
 
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        var isResourceBootstrap = false;
+        var lastBootstrapProgressTicks = DateTime.UtcNow.Ticks;
         proc.OutputDataReceived += (_, e) =>
         {
-            if (!string.IsNullOrWhiteSpace(e.Data))
-                EmitLog("Server", InferLevel(e.Data), StripAnsi(e.Data));
+            if (string.IsNullOrWhiteSpace(e.Data))
+                return;
+            var clean = StripAnsi(e.Data);
+            EmitLog("Server", InferLevel(clean), clean);
+
+            if (clean.Contains("fetching new resources", StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains("Using original resources", StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains("Downloading ", StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains("Downloaded ", StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains("Extracting ", StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains("Extracted ", StringComparison.OrdinalIgnoreCase))
+            {
+                Volatile.Write(ref isResourceBootstrap, true);
+                Volatile.Write(ref lastBootstrapProgressTicks, DateTime.UtcNow.Ticks);
+                if (clean.Contains("Extracting ", StringComparison.OrdinalIgnoreCase))
+                {
+                    SetBusy(true, "首次运行：正在解压游戏数据表，请稍候...");
+                }
+                else
+                {
+                    var pctIdx = clean.IndexOf('%');
+                    if (pctIdx > 0)
+                    {
+                        var start = pctIdx - 1;
+                        while (start > 0 && char.IsDigit(clean[start - 1]))
+                            start--;
+                        var pct = clean[start..(pctIdx + 1)];
+                        SetBusy(true, $"首次运行：正在下载游戏数据表 ({pct})...");
+                    }
+                    else if (clean.Contains("Downloading ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        SetBusy(true, "首次运行：正在下载游戏数据表，请稍候...");
+                    }
+                }
+            }
         };
         proc.ErrorDataReceived += (_, e) =>
         {
@@ -773,8 +808,10 @@ public sealed class LauncherEngine : IDisposable
         proc.BeginErrorReadLine();
         _serverProcess = proc;
 
-        var deadline = DateTime.UtcNow.AddSeconds(60);
-        while (DateTime.UtcNow < deadline)
+        var startUtc = DateTime.UtcNow;
+        var normalDeadline = startUtc.AddSeconds(60);
+        var bootstrapHardDeadline = startUtc.AddMinutes(15);
+        while (true)
         {
             ct.ThrowIfCancellationRequested();
             if (proc.HasExited)
@@ -788,6 +825,19 @@ public sealed class LauncherEngine : IDisposable
                 EmitLog("Server", "info", "游戏服务已就绪。");
                 return (true, "后台服务就绪");
             }
+
+            var now = DateTime.UtcNow;
+            if (Volatile.Read(ref isResourceBootstrap))
+            {
+                var lastProgress = new DateTime(Volatile.Read(ref lastBootstrapProgressTicks), DateTimeKind.Utc);
+                if (now >= bootstrapHardDeadline || (now - lastProgress).TotalSeconds >= 120)
+                    break;
+            }
+            else if (now >= normalDeadline)
+            {
+                break;
+            }
+
             await Task.Delay(500, ct);
         }
 

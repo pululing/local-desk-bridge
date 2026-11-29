@@ -27,6 +27,7 @@
     "SelectedAccountId": 0,
     "UseCustomExcel": false,
     "KoyukiIncident": false,
+    "WorldRaidCoordinatorUrl": "",
     "AutoCheckVersion": true,
     "AutoUpdateVersion": true,
     "AutoUpdateResources": true,
