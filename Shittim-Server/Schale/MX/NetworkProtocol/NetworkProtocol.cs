@@ -2213,7 +2213,7 @@ namespace Schale.MX.NetworkProtocol
         public List<GearDB>? GearDBs { get; set; }
         public List<CostumeDB>? CostumeDBs { get; set; }
         public List<ItemDB>? ItemDBs { get; set; }
-        public List<ScenarioHistoryDB>? ScenarioHistoryDBs { get; set; }
+        public List<long>? ScenarioHistoryIds { get; set; }
         public List<ScenarioGroupHistoryDB>? ScenarioGroupHistoryDBs { get; set; }
         public List<EmblemDB>? EmblemDBs { get; set; }
         public List<AttendanceBookReward>? AttendanceBookRewards { get; set; }
@@ -6236,7 +6236,9 @@ namespace Schale.MX.NetworkProtocol
     public class ScenarioListResponse : ResponsePacket
     {
         public override Protocol Protocol { get => Protocol.Scenario_List; }
-        public List<ScenarioHistoryDB>? ScenarioHistoryDBs { get; set; }
+        // Verified against 1.96.480345 global-metadata.dat: MX.NetworkProtocol.ScenarioListResponse
+        // uses List<long> ScenarioHistoryIds (not legacy List<ScenarioHistoryDB> ScenarioHistoryDBs).
+        public List<long>? ScenarioHistoryIds { get; set; }
         public List<ScenarioGroupHistoryDB>? ScenarioGroupHistoryDBs { get; set; }
         public List<ScenarioCollectionDB>? ScenarioCollectionDBs { get; set; }
     }
@@ -6251,7 +6253,9 @@ namespace Schale.MX.NetworkProtocol
     public class ScenarioClearResponse : ResponsePacket
     {
         public override Protocol Protocol { get => Protocol.Scenario_Clear; }
-        public ScenarioHistoryDB? ScenarioHistoryDB { get; set; }
+        // Verified against 1.96.480345 global-metadata.dat: MX.NetworkProtocol.ScenarioClearResponse
+        // uses scalar long ScenarioHistoryId (not legacy ScenarioHistoryDB object).
+        public long ScenarioHistoryId { get; set; }
         public ParcelResultDB? ParcelResultDB { get; set; }
         public List<ScenarioCollectionDB>? ScenarioCollectionDBs { get; set; }
     }

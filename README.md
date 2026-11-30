@@ -42,7 +42,7 @@
 
 无需安装 `.NET`、`Python` 或自行编译，直接下载绿色整合包即可开玩：
 
-1. 前往本仓库 [Releases 页面](https://github.com/pululing/local-desk-bridge/releases/latest) 下载最新的 `BlueArchive-Schale-Launcher-v1.0.0-win-x64.zip` 并解压到任意磁盘目录（支持中文路径）。
+1. 前往本仓库 [Releases 页面](https://github.com/pululing/local-desk-bridge/releases/latest) 下载最新的 `local-desk-bridge-v1.0.1-win-x64.zip` 并解压到任意磁盘目录（支持中文路径）。
 2. 确认本地已通过 Steam 安装对应版本《蔚蓝档案》（`1.96.480345`），且系统具备 Microsoft Edge WebView2（Windows 11 默认内置）。
 3. 双击解压目录内的 `启动蔚蓝档案.vbs`（弹出管理员权限提示时点「是」），启动器会自动探测你的 Steam 游戏目录。
 4. **首次启动**保持电脑联网并点击「开始游戏」，服务端会自动备份原版客户端并从官方 CDN 拉取数据表（约 358 MB，视网速需等待 1~3 分钟，启动器会实时显示进度）；拉取完成后，之后随时可在启动器切换「离线模式」纯脱机免开 Steam 游玩。

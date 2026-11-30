@@ -121,20 +121,34 @@ namespace Shittim.GameMasters
         public async static Task AddWeapon(SchaleDataContext context, AccountDBServer account, uint characterId, int weaponLevel)
         {
             var owner = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.UniqueId == characterId);
+            if (owner == null)
+                return;
+
             var data = weaponExcel.GetCharacterWeaponExcelByCharacterId(owner.UniqueId);
             var unlock = data?.Unlock;
 
-            if (owner != null && unlock != null)
+            if (unlock != null)
             {
-                context.AddWeapons(account.ServerId, [
-                    new WeaponDBServer
-                    {
-                        UniqueId = owner.UniqueId,
-                        BoundCharacterServerId = owner.ServerId,
-                        StarGrade = unlock.TakeWhile(x => x).Count(),
-                        Level = weaponLevel
-                    }
-                ]);
+                var starGrade = unlock.TakeWhile(x => x).Count();
+                var existingWeapon = context.Weapons.FirstOrDefault(x =>
+                    x.AccountServerId == account.ServerId && x.BoundCharacterServerId == owner.ServerId);
+                if (existingWeapon != null)
+                {
+                    existingWeapon.StarGrade = starGrade;
+                    existingWeapon.Level = weaponLevel;
+                }
+                else
+                {
+                    context.AddWeapons(account.ServerId, [
+                        new WeaponDBServer
+                        {
+                            UniqueId = owner.UniqueId,
+                            BoundCharacterServerId = owner.ServerId,
+                            StarGrade = starGrade,
+                            Level = weaponLevel
+                        }
+                    ]);
+                }
                 await context.SaveChangesAsync();
             }
         }
@@ -193,22 +207,31 @@ namespace Shittim.GameMasters
 
         public async static Task AddCharacter(SchaleDataContext context, AccountDBServer account, uint characterId, string addOption)
         {
-            bool useOptions = false;
-            int starGrade = 3;
+            var chData = characterExcel?.FirstOrDefault(x => x.Id == characterId);
+            if (chData == null)
+            {
+                Log.Warning("Refusing AddCharacter for unknown character id {CharacterId}", characterId);
+                return;
+            }
+
+            var opt = (addOption ?? string.Empty).Trim().ToLowerInvariant();
+            bool isBarebone = string.IsNullOrEmpty(opt) || opt == "barebone";
+            int defaultStar = Math.Max(1, chData.DefaultStarGrade);
+            int starGrade = defaultStar;
             int favorRank = 1;
             bool breakLimit = false;
             int weaponLevel = 1;
             bool useEquipment = false;
             bool useGear = false;
 
-            if (!string.IsNullOrEmpty(addOption)) useOptions = true;
-
-            switch (addOption)
+            switch (opt)
             {
+                case "":
                 case "barebone":
-                    starGrade = 0;
+                    starGrade = defaultStar;
                     break;
                 case "basic":
+                    starGrade = Math.Max(3, defaultStar);
                     favorRank = 20;
                     useEquipment = true;
                     useGear = true;
@@ -237,21 +260,23 @@ namespace Shittim.GameMasters
                     break;
             }
 
-            var chData = characterExcel.GetCharacter(characterId);
+            int resolvedLevel = isBarebone ? 1 : (characterLevelExcel is { Count: > 0 } ? characterLevelExcel.Count : 90);
+            int exSkillLevel = isBarebone ? 1 : 5;
+            int normalSkillLevel = isBarebone ? 1 : 10;
 
-            if (context.Characters.Any(x => x.AccountServerId == account.ServerId && x.UniqueId == characterId))
+            var existing = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.UniqueId == characterId);
+            if (existing != null)
             {
-                var character = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.UniqueId == characterId);
-                character.StarGrade = starGrade == 0 ? starGrade : chData.DefaultStarGrade;
-                character.Level = starGrade == 0 ? 1 : characterLevelExcel.Count;
-                character.Exp = 0;
-                character.ExSkillLevel = useOptions ? 5 : 1;
-                character.PublicSkillLevel = useOptions ? 10 : 1;
-                character.PassiveSkillLevel = useOptions ? 10 : 1;
-                character.ExtraPassiveSkillLevel = useOptions ? 10 : 1;
-                character.LeaderSkillLevel = 1;
-                character.FavorRank = useOptions ? favorRank : 1;
-                character.PotentialStats = breakLimit ?
+                existing.StarGrade = starGrade;
+                existing.Level = resolvedLevel;
+                existing.Exp = 0;
+                existing.ExSkillLevel = exSkillLevel;
+                existing.PublicSkillLevel = normalSkillLevel;
+                existing.PassiveSkillLevel = normalSkillLevel;
+                existing.ExtraPassiveSkillLevel = normalSkillLevel;
+                existing.LeaderSkillLevel = 1;
+                existing.FavorRank = favorRank;
+                existing.PotentialStats = breakLimit ?
                     new Dictionary<int, int> { { 1, 25 }, { 2, 25 }, { 3, 25 } } :
                     new Dictionary<int, int> { { 1, 0 }, { 2, 0 }, { 3, 0 } };
                 await context.SaveChangesAsync();
@@ -261,15 +286,15 @@ namespace Shittim.GameMasters
                 var characterDB = new CharacterDBServer()
                 {
                     UniqueId = characterId,
-                    StarGrade = starGrade == 0 ? starGrade : chData.DefaultStarGrade,
-                    Level = starGrade == 0 ? 1 : characterLevelExcel.Count,
+                    StarGrade = starGrade,
+                    Level = resolvedLevel,
                     Exp = 0,
-                    ExSkillLevel = useOptions ? 5 : 1,
-                    PublicSkillLevel = useOptions ? 10 : 1,
-                    PassiveSkillLevel = useOptions ? 10 : 1,
-                    ExtraPassiveSkillLevel = useOptions ? 10 : 1,
+                    ExSkillLevel = exSkillLevel,
+                    PublicSkillLevel = normalSkillLevel,
+                    PassiveSkillLevel = normalSkillLevel,
+                    ExtraPassiveSkillLevel = normalSkillLevel,
                     LeaderSkillLevel = 1,
-                    FavorRank = useOptions ? favorRank : 1,
+                    FavorRank = favorRank,
                     PotentialStats = breakLimit ?
                         new Dictionary<int, int> { { 1, 25 }, { 2, 25 }, { 3, 25 } } :
                         new Dictionary<int, int> { { 1, 0 }, { 2, 0 }, { 3, 0 } },
@@ -280,11 +305,11 @@ namespace Shittim.GameMasters
                 await context.SaveChangesAsync();
             }
 
-            if (useOptions && weaponLevel != 1)
+            if (!isBarebone && weaponLevel != 1)
                 await AddWeapon(context, account, characterId, weaponLevel);
-            if (useOptions && useEquipment)
+            if (!isBarebone && useEquipment)
                 await AddEquipment(context, account, characterId);
-            if (useOptions && useGear && uniqueGearExcel.Any(x => x.CharacterId == characterId))
+            if (!isBarebone && useGear && uniqueGearExcel != null && uniqueGearExcel.Any(x => x.CharacterId == characterId))
                 await AddGear(context, account, characterId);
         }
 

@@ -311,8 +311,12 @@ namespace Shittim.Commands
                 },
                 ScenarioListResponse = new ScenarioListResponse()
                 {
-                    ScenarioHistoryDBs = context.GetAccountScenarioHistories(account.ServerId).ToMapList(mapper),
-                    ScenarioGroupHistoryDBs = context.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(mapper)
+                    ScenarioHistoryIds = context.GetAccountScenarioHistories(account.ServerId)
+                        .Select(x => x.ScenarioUniqueId)
+                        .Distinct()
+                        .ToList(),
+                    ScenarioGroupHistoryDBs = context.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(mapper),
+                    ScenarioCollectionDBs = []
                 },
                 EventContentPermanentListResponse = new EventContentPermanentListResponse()
                 {

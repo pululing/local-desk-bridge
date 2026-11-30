@@ -13,8 +13,10 @@ using Schale.MappingProfiles;
 using Schale.MX.GameLogic.DBModel;
 using Schale.MX.GameLogic.Parcel;
 using Schale.MX.NetworkProtocol;
+using Shittim.GameMasters;
 using Shittim_Server.Controllers.Api;
 using Shittim_Server.Core.NetworkProtocol.Handlers;
+using Shittim_Server.Managers;
 using Shittim_Server.Services;
 using Xunit;
 
@@ -201,6 +203,83 @@ public class EligmaShopAndTranscendenceFixTests : IDisposable
         Assert.Equal(0, (int)arenaEngrave!["1"]!);
         Assert.Equal(0, (int)arenaEngrave["2"]!);
         Assert.Equal(0, (int)arenaEngrave["3"]!);
+    }
+
+    [Fact]
+    public async Task CharacterGmAddCharacterUsesDefaultStarGradeForBareboneAndAllowsTranscendence()
+    {
+        var excels = LoadRealExcels();
+        var prevChar = CharacterGM.characterExcel;
+        var prevLevel = CharacterGM.characterLevelExcel;
+        var prevWeapon = CharacterGM.weaponExcel;
+        var prevEquip = CharacterGM.equipmentExcel;
+        var prevGear = CharacterGM.uniqueGearExcel;
+
+        try
+        {
+            CharacterGM.characterExcel = excels.GetTable<CharacterExcelT>();
+            CharacterGM.characterLevelExcel = excels.GetTable<CharacterLevelExcelT>();
+            CharacterGM.weaponExcel = excels.GetTable<CharacterWeaponExcelT>();
+            CharacterGM.equipmentExcel = excels.GetTable<EquipmentExcelT>();
+            CharacterGM.uniqueGearExcel = excels.GetTable<CharacterGearExcelT>();
+
+            // Native 3★ student (20022 = Fuuka New Year, fallback to any playable 3★ student)
+            var native3 = CharacterGM.characterExcel.FirstOrDefault(x => x.Id == 20022)
+                ?? CharacterGM.characterExcel.First(x => x.IsPlayable && x.IsPlayableCharacter && x.DefaultStarGrade == 3 && x.CharacterPieceItemId > 0);
+            var native1 = CharacterGM.characterExcel.First(x => x.IsPlayable && x.IsPlayableCharacter && x.DefaultStarGrade == 1 && x.CharacterPieceItemId > 0);
+
+            var dbPath = Path.Combine(_dir, "gm_add_char.sqlite3");
+            using var db = NewContext(dbPath);
+            var account = NewAccount(db);
+
+            // 1. "barebone" (default when Trainer clicks 获得) must write DefaultStarGrade (never 0) and lv1 / 1-1-1-1 skills.
+            await CharacterGM.AddCharacter(db, account, (uint)native3.Id, "barebone");
+            var added3 = db.Characters.Single(c => c.AccountServerId == account.ServerId && c.UniqueId == native3.Id);
+            Assert.Equal(native3.DefaultStarGrade, added3.StarGrade);
+            Assert.Equal(1, added3.Level);
+            Assert.Equal(1, added3.ExSkillLevel);
+            Assert.Equal(1, added3.PublicSkillLevel);
+            Assert.Equal(1, added3.PassiveSkillLevel);
+            Assert.Equal(1, added3.ExtraPassiveSkillLevel);
+            Assert.Equal(1, added3.FavorRank);
+
+            // 2. CharacterTranscendence must succeed immediately on the newly added student (3★ -> 4★).
+            db.Items.Add(new ItemDBServer
+            {
+                AccountServerId = account.ServerId,
+                UniqueId = native3.CharacterPieceItemId,
+                StackCount = 500
+            });
+            await db.SaveChangesAsync();
+
+            var parcelHandler = new ParcelHandler(excels, Mapper);
+            var consumeHandler = new ConsumeHandler(excels, Mapper);
+            var charManager = new CharacterManager(excels, parcelHandler, consumeHandler, Mapper);
+            var (transcended, _) = await charManager.CharacterTranscendence(db, account, new CharacterTranscendenceRequest
+            {
+                TargetCharacterServerId = added3.ServerId
+            });
+            Assert.Equal(native3.DefaultStarGrade + 1, transcended.StarGrade);
+
+            // 3. "ue30" / "max" must grant 5★ (not DefaultStarGrade), and "basic" must grant at least 3★.
+            await CharacterGM.AddCharacter(db, account, (uint)native1.Id, "basic");
+            var addedBasic = db.Characters.Single(c => c.AccountServerId == account.ServerId && c.UniqueId == native1.Id);
+            Assert.Equal(3, addedBasic.StarGrade);
+            Assert.Equal(5, addedBasic.ExSkillLevel);
+            Assert.Equal(10, addedBasic.PublicSkillLevel);
+
+            await CharacterGM.AddCharacter(db, account, (uint)native1.Id, "ue30");
+            var addedUe = db.Characters.Single(c => c.AccountServerId == account.ServerId && c.UniqueId == native1.Id);
+            Assert.Equal(5, addedUe.StarGrade);
+        }
+        finally
+        {
+            CharacterGM.characterExcel = prevChar;
+            CharacterGM.characterLevelExcel = prevLevel;
+            CharacterGM.weaponExcel = prevWeapon;
+            CharacterGM.equipmentExcel = prevEquip;
+            CharacterGM.uniqueGearExcel = prevGear;
+        }
     }
 
     private static ExcelTableService LoadRealExcels()

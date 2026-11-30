@@ -39,7 +39,10 @@ public class ScenarioHandler : ProtocolHandlerBase
 
         response.ScenarioCollectionDBs = [];
         response.ScenarioGroupHistoryDBs = db.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(_mapper);
-        response.ScenarioHistoryDBs = db.GetAccountScenarioHistories(account.ServerId).ToMapList(_mapper);
+        response.ScenarioHistoryIds = db.GetAccountScenarioHistories(account.ServerId)
+            .Select(x => x.ScenarioUniqueId)
+            .Distinct()
+            .ToList();
 
         return response;
     }
@@ -104,7 +107,8 @@ public class ScenarioHandler : ProtocolHandlerBase
 
         var (scenario, parcelResultDB) = await _scenarioManager.ScenarioClear(db, account, request);
 
-        response.ScenarioHistoryDB = scenario.ToMap(_mapper);
+        response.ScenarioHistoryId = scenario.ScenarioUniqueId;
+        response.ScenarioCollectionDBs = [];
         if (parcelResultDB != null)
             response.ParcelResultDB = parcelResultDB;
 

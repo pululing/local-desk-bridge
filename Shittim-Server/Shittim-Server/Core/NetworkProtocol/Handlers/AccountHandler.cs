@@ -391,12 +391,31 @@ public class AccountHandler : ProtocolHandlerBase
         // Only worth trusting when CharacterExcel came up whole. A table that lost rows to layout drift answers "no excel entry" for real students too, and the row being deleted is the only record of which student it was - there is nothing left to repair it from afterwards.
         if (_excelService.IsTableComplete<CharacterExcelT>())
         {
-            var characterExcelIds = _excelService.GetTable<CharacterExcelT>().Select(x => x.Id).ToHashSet();
+            var characterExcels = _excelService.GetTable<CharacterExcelT>();
+            var characterExcelIds = characterExcels.Select(x => x.Id).ToHashSet();
             var phantomCharacters = db.GetAccountCharacters(account.ServerId).AsEnumerable().Where(x => !characterExcelIds.Contains(x.UniqueId)).ToList();
             if (phantomCharacters.Count > 0)
             {
                 _logger.LogWarning("Removing {Count} character rows with no excel entry for account {AccountId}", phantomCharacters.Count, account.ServerId);
                 db.Characters.RemoveRange(phantomCharacters);
+                await db.SaveChangesAsync();
+            }
+
+            // CharacterGM.AddCharacter("barebone") previously had an inverted ternary that wrote StarGrade=0,
+            // which breaks CharacterTranscendence UI (0★ -> 1★ with empty materials and disabled button).
+            // Repair any character row whose StarGrade is below its native DefaultStarGrade on login.
+            var defaultStarById = characterExcels
+                .GroupBy(x => x.Id)
+                .ToDictionary(g => g.Key, g => Math.Max(1, g.First().DefaultStarGrade));
+            var underStarred = db.GetAccountCharacters(account.ServerId)
+                .AsEnumerable()
+                .Where(c => defaultStarById.TryGetValue(c.UniqueId, out var minStar) && c.StarGrade < minStar)
+                .ToList();
+            if (underStarred.Count > 0)
+            {
+                foreach (var c in underStarred)
+                    c.StarGrade = defaultStarById[c.UniqueId];
+                _logger.LogWarning("Repaired {Count} character row(s) with StarGrade below DefaultStarGrade for account {AccountId}", underStarred.Count, account.ServerId);
                 await db.SaveChangesAsync();
             }
         }
@@ -524,8 +543,12 @@ public class AccountHandler : ProtocolHandlerBase
 
         response.ScenarioListResponse = new ScenarioListResponse
         {
-            ScenarioHistoryDBs = db.GetAccountScenarioHistories(account.ServerId).ToMapList(_mapper),
-            ScenarioGroupHistoryDBs = db.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(_mapper)
+            ScenarioHistoryIds = db.GetAccountScenarioHistories(account.ServerId)
+                .Select(x => x.ScenarioUniqueId)
+                .Distinct()
+                .ToList(),
+            ScenarioGroupHistoryDBs = db.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(_mapper),
+            ScenarioCollectionDBs = []
         };
 
         var accountLimitedGachas = RecruitScheduleService.BuildAccountLimitedGachaDBs(_excelService, account.GameSettings.ServerDateTime());
