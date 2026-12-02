@@ -14,6 +14,7 @@ using Schale.MX.GameLogic.DBModel;
 using Schale.MX.GameLogic.Parcel;
 using Schale.MX.NetworkProtocol;
 using Shittim.GameMasters;
+using Shittim_Server.Controllers;
 using Shittim_Server.Controllers.Api;
 using Shittim_Server.Core.NetworkProtocol.Handlers;
 using Shittim_Server.Managers;
@@ -280,6 +281,142 @@ public class EligmaShopAndTranscendenceFixTests : IDisposable
             CharacterGM.equipmentExcel = prevEquip;
             CharacterGM.uniqueGearExcel = prevGear;
         }
+    }
+
+    [Fact]
+    public async Task RaidAndEliminateRaidShopsAreAlwaysUnlimitedAndSyncConsumedCoins()
+    {
+        var excels = LoadRealExcels();
+        var shopRows = excels.GetTable<ShopExcelT>();
+        var goodsRows = excels.GetTable<GoodsExcelT>();
+
+        var raidShop = shopRows.First(x => x.CategoryType == ShopCategoryType.Raid && x.PurchaseCountLimit > 0 && x.GoodsId is { Count: > 0 });
+        var raidGoods = goodsRows.First(g => g.Id == raidShop.GoodsId[0]);
+        var grandShop = shopRows.First(x => x.CategoryType == ShopCategoryType.EliminateRaid && x.PurchaseCountLimit > 0 && x.GoodsId is { Count: > 0 });
+        var grandGoods = goodsRows.First(g => g.Id == grandShop.GoodsId[0]);
+
+        var dbPath = Path.Combine(_dir, "raid_shops_unlimited.sqlite3");
+        var sessionKey = new SessionKey { AccountServerId = 1, MxToken = "tok" };
+
+        try
+        {
+            // Explicitly turn global UnlimitedShop OFF: Raid and EliminateRaid must STILL be unlimited.
+            TrainerStateService.Update(infiniteAp: false, unlimitedShop: false, unlimitedCashShop: true, persist: false);
+
+            using var db = NewContext(dbPath);
+            var account = NewAccount(db);
+
+            // Seed Raid Coins (7, 9) and Grand Assault Coins (70, 71)
+            foreach (var coinId in new[] { TrainerController.RaidCoinItemUniqueId, TrainerController.RaidCoinHighItemUniqueId, TrainerController.EliminateRaidCoinItemUniqueId, TrainerController.EliminateRaidCoinHighItemUniqueId })
+            {
+                db.Items.Add(new ItemDBServer { AccountServerId = account.ServerId, UniqueId = coinId, StackCount = 99999 });
+            }
+            await db.SaveChangesAsync();
+
+            var parcelHandler = new ParcelHandler(excels, Mapper);
+            var shopManager = new ShopManager(excels, new SharedDataCacheService(excels), parcelHandler, Mapper);
+            var missionService = new MissionService(excels, Mapper);
+            var handler = new ShopHandler(
+                null!,
+                new FixedSessionService(account.ServerId),
+                excels,
+                Mapper,
+                shopManager,
+                missionService,
+                parcelHandler);
+
+            // 1. Shop_List must report PurchaseCountLimit=500, PurchaseCount=0, SoldOut=false for Raid & EliminateRaid even with UnlimitedShop=false.
+            var list = await shopManager.GetShopList(db, account, shopRows, [ShopCategoryType.Raid, ShopCategoryType.EliminateRaid]);
+            Assert.NotEmpty(list);
+            foreach (var info in list)
+            {
+                Assert.All(info.ShopProductList, p =>
+                {
+                    Assert.Equal(ShopManager.RaidShopPurchaseCountLimit, p.PurchaseCountLimit);
+                    Assert.Equal(0, p.PurchaseCount);
+                    Assert.False(p.SoldOut);
+                });
+            }
+
+            // 2. Buying 500 in one request in both Raid and EliminateRaid shops must succeed and populate ConsumeResultDB.
+            foreach (var (shop, goods) in new[] { (raidShop, raidGoods), (grandShop, grandGoods) })
+            {
+                const long buyQty = ShopManager.RaidShopPurchaseCountLimit;
+                var coinId = goods.ConsumeParcelId[0];
+                var expectedCost = goods.ConsumeParcelAmount[0] * buyQty;
+                var beforeCoin = db.Items.Single(x => x.AccountServerId == account.ServerId && x.UniqueId == coinId);
+                beforeCoin.StackCount = expectedCost + 1000;
+                await db.SaveChangesAsync();
+                var beforeCount = beforeCoin.StackCount;
+
+                var resp = await handler.BuyMerchandise(db, new ShopBuyMerchandiseRequest
+                {
+                    SessionKey = sessionKey,
+                    ShopUniqueId = shop.Id,
+                    GoodsId = goods.Id,
+                    PurchaseCount = buyQty
+                }, new ShopBuyMerchandiseResponse());
+
+                Assert.NotNull(resp.ShopProductDB);
+                Assert.Equal(ShopManager.RaidShopPurchaseCountLimit, resp.ShopProductDB!.PurchaseCountLimit);
+                Assert.Equal(0, resp.ShopProductDB.PurchaseCount);
+                Assert.False(resp.ShopProductDB.SoldOut);
+
+                Assert.NotNull(resp.ConsumeResultDB);
+                Assert.True(resp.ConsumeResultDB!.UsedItemServerIdAndRemainingCounts.TryGetValue(beforeCoin.ServerId, out var remaining));
+                Assert.Equal(beforeCount - expectedCost, remaining);
+            }
+        }
+        finally
+        {
+            TrainerStateService.Update(infiniteAp: false, unlimitedShop: false, unlimitedCashShop: true, persist: false);
+        }
+    }
+
+    [Fact]
+    public async Task TrainerBatchItemsModifiesAndReportsRaidAndGrandAssaultCoins()
+    {
+        var excels = LoadRealExcels();
+        var dbPath = Path.Combine(_dir, "trainer_raid_coins.sqlite3");
+        using (var init = NewContext(dbPath))
+            NewAccount(init);
+
+        var options = new DbContextOptionsBuilder<SchaleDataContext>().UseSqlite($"Data Source={dbPath}").Options;
+        var factory = new SimpleDbFactory(options);
+        var controller = new TrainerController(factory, excels, new ParcelHandler(excels, Mapper), null!);
+
+        var setRes = await controller.SetItemStacksBatch(new TrainerController.BatchItemStackRequest
+        {
+            AccountServerId = 1,
+            SetExact = true,
+            Items = new Dictionary<long, long>
+            {
+                [TrainerController.RaidCoinItemUniqueId] = 12345,
+                [TrainerController.RaidCoinHighItemUniqueId] = 23456,
+                [TrainerController.EliminateRaidCoinItemUniqueId] = 34567,
+                [TrainerController.EliminateRaidCoinHighItemUniqueId] = 45678,
+            }
+        });
+        Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(setRes);
+
+        using var verifyDb = new SchaleDataContext(options);
+        Assert.Equal(12345, verifyDb.Items.Single(x => x.UniqueId == 7).StackCount);
+        Assert.Equal(23456, verifyDb.Items.Single(x => x.UniqueId == 9).StackCount);
+        Assert.Equal(34567, verifyDb.Items.Single(x => x.UniqueId == 70).StackCount);
+        Assert.Equal(45678, verifyDb.Items.Single(x => x.UniqueId == 71).StackCount);
+
+        var stateRes = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await controller.GetState());
+        var stateJson = JObject.Parse(JsonConvert.SerializeObject(stateRes.Value));
+        var acc = stateJson["accounts"]![0]!;
+        Assert.Equal(12345L, (long)acc["raidCoin"]!);
+        Assert.Equal(23456L, (long)acc["raidCoinHigh"]!);
+        Assert.Equal(34567L, (long)acc["eliminateRaidCoin"]!);
+        Assert.Equal(45678L, (long)acc["eliminateRaidCoinHigh"]!);
+    }
+
+    private sealed class SimpleDbFactory(DbContextOptions<SchaleDataContext> options) : IDbContextFactory<SchaleDataContext>
+    {
+        public SchaleDataContext CreateDbContext() => new(options);
     }
 
     private static ExcelTableService LoadRealExcels()

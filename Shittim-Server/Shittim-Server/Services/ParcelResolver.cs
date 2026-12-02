@@ -339,7 +339,10 @@ public class ParcelResolver
         CreateParcelInfo(parcel);
     }
 
-    public async Task UpdateFavorCharacter(ParcelResult parcel, List<ExpLevelData> expLevelDatas)
+    public async Task UpdateFavorCharacter(
+        ParcelResult parcel,
+        List<ExpLevelData> expLevelDatas,
+        IReadOnlyList<CharacterTranscendenceExcelT>? transcendenceExcels = null)
     {
         var character = Context.Characters.FirstOrDefault(x =>
             x.AccountServerId == Account.ServerId &&
@@ -351,7 +354,15 @@ public class ParcelResolver
             return;
         }
 
-        var (level, exp) = MathService.CalculateLevelExp(character.FavorRank, character.FavorExp, parcel.Amount, expLevelDatas);
+        var tableMaxLevel = expLevelDatas.Max(d => d.Level);
+        var maxFavorRank = FavorExpService.GetMaxFavorRankForCharacter(
+            transcendenceExcels,
+            character.UniqueId,
+            character.StarGrade,
+            character.FavorRank,
+            tableMaxLevel);
+
+        var (level, exp) = MathService.CalculateLevelExp(character.FavorRank, character.FavorExp, parcel.Amount, expLevelDatas, maxFavorRank);
         character.FavorRank = level;
         character.FavorExp = exp;
 

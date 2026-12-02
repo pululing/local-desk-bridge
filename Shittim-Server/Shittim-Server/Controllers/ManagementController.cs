@@ -619,6 +619,7 @@ public class ManagementController : ControllerBase
         public double R { get; set; }
         public long? Guaranteed { get; set; }
         public bool ClearRates { get; set; } = false;
+        public bool KeepExistingRates { get; set; } = false;
     }
 
     [HttpPost("gacha/config")]
@@ -626,11 +627,32 @@ public class ManagementController : ControllerBase
     {
         try
         {
+            Dictionary<string, double>? rates;
+            if (request.ClearRates)
+            {
+                rates = null;
+            }
+            else if (request.KeepExistingRates)
+            {
+                rates = null;
+                if (System.IO.File.Exists(GachaConfigPath))
+                {
+                    try
+                    {
+                        var existing = JsonSerializer.Deserialize<GachaConfigFile>(System.IO.File.ReadAllText(GachaConfigPath));
+                        rates = existing?.custom_rates;
+                    }
+                    catch { /* keep null if unreadable */ }
+                }
+            }
+            else
+            {
+                rates = new Dictionary<string, double> { ["ssr"] = request.Ssr, ["sr"] = request.Sr, ["r"] = request.R };
+            }
+
             var cfg = new GachaConfigFile
             {
-                custom_rates = request.ClearRates
-                    ? null
-                    : new Dictionary<string, double> { ["ssr"] = request.Ssr, ["sr"] = request.Sr, ["r"] = request.R },
+                custom_rates = rates,
                 guaranteed_character = request.Guaranteed.HasValue && request.Guaranteed.Value > 0
                     ? request.Guaranteed
                     : null,
@@ -638,7 +660,8 @@ public class ManagementController : ControllerBase
 
             var json = JsonSerializer.Serialize(cfg, new JsonSerializerOptions { WriteIndented = true });
             System.IO.File.WriteAllText(GachaConfigPath, json);
-            return Ok(new { success = true, path = GachaConfigPath });
+            Core.GachaCommand.ClearCache();
+            return Ok(new { success = true, path = GachaConfigPath, guaranteed = cfg.guaranteed_character });
         }
         catch (Exception ex)
         {

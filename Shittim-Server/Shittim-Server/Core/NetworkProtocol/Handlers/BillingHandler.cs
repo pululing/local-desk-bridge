@@ -432,6 +432,7 @@ public class BillingHandler : ProtocolHandlerBase
         if (selectionDBs != null && selectionDBs.Count > 0)
         {
             var selectionGroups = excelService.GetTable<ProductSelectionGroupExcelT>();
+            var autoSelectionGroups = excelService.GetTable<ProductAutoSelectionGroupExcelT>();
             foreach (var sel in selectionDBs)
             {
                 var entry = selectionGroups.FirstOrDefault(x =>
@@ -446,6 +447,16 @@ public class BillingHandler : ProtocolHandlerBase
                         Multiplier = BasisPoint.One,
                         Probability = BasisPoint.One
                     });
+                    continue;
+                }
+
+                // 1.96 auto-select packages (e.g. 81700 Favorite Gift Select, 81711 Eleph Auto-Select) send CharacterId as SelectionId.
+                var autoEntry = autoSelectionGroups.FirstOrDefault(x =>
+                    x.ProductAutoSelectionGroupId == sel.SlotGroupId &&
+                    x.CharacterId == sel.SelectionId);
+                if (autoEntry != null)
+                {
+                    AppendParcels(parcels, battlePassUnlocks, autoEntry.RewardParcelType, autoEntry.RewardParcelId, autoEntry.ResultAmount, count);
                 }
             }
         }

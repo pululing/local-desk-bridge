@@ -14,6 +14,13 @@ namespace BlueArchiveAPI.Services
 
         internal static bool Available => Orders.Value != null;
 
+        // Returns the 0-based FlatBuffer slot index for a named field in the installed client's schema, or -1 if absent/unavailable.
+        internal static int ClientSlotIndex(string excelName, string fieldName)
+        {
+            var client = Orders.Value?.GetValueOrDefault(excelName);
+            return client == null ? -1 : client.IndexOf(fieldName);
+        }
+
         // ourType is the FooExcelT object-API class; its property declaration order is the compiled model's slot order.
         // Returns null when the table needs no realignment: layouts identical, client only appended fields, or the metadata is not readable.
         internal static int[]? SlotMapFor(Type ourType, string excelName)
@@ -370,32 +377,99 @@ namespace BlueArchiveAPI.Services
             return patched;
         }
 
-        // Patches one bool scalar field in-place without rebuilding the FlatBuffer vtable so all unknown/drifted slots stay intact.
-        // Returns null if the row omitted the field (FlatBuffers omits default false values).
-        internal static byte[]? WithBool(byte[] row, int slot, bool value)
+        // Patches one bool scalar field without rebuilding existing table offsets so all unknown/drifted slots stay intact.
+        // When insertIfMissing is false, returns null if FlatBuffers omitted the default false field.
+        // When insertIfMissing is true and the field was omitted, appends the field and an extended vtable while leaving table and all existing offsets in place.
+        internal static byte[]? WithBool(byte[] row, int slot, bool value, bool insertIfMissing = false)
         {
-            if (slot < 0)
+            Span<byte> buf = [value ? (byte)1 : (byte)0];
+            return WithScalar(row, slot, buf, alignment: 1, isDefaultValue: !value, insertIfMissing);
+        }
+
+        internal static byte[]? WithInt32(byte[] row, int slot, int value, bool insertIfMissing = false)
+        {
+            Span<byte> buf = stackalloc byte[4];
+            BinaryPrimitives.WriteInt32LittleEndian(buf, value);
+            return WithScalar(row, slot, buf, alignment: 4, isDefaultValue: value == 0, insertIfMissing);
+        }
+
+        internal static byte[]? WithInt64(byte[] row, int slot, long value, bool insertIfMissing = false)
+        {
+            Span<byte> buf = stackalloc byte[8];
+            BinaryPrimitives.WriteInt64LittleEndian(buf, value);
+            return WithScalar(row, slot, buf, alignment: 8, isDefaultValue: value == 0, insertIfMissing);
+        }
+
+        private static byte[]? WithScalar(byte[] row, int slot, ReadOnlySpan<byte> valueBytes, int alignment, bool isDefaultValue, bool insertIfMissing)
+        {
+            if (slot < 0 || row.Length < 8)
                 return null;
 
             var table = Follow(row, 0);
+            if (table < 0 || table + 4 > row.Length)
+                return null;
+
             var vtable = table - BinaryPrimitives.ReadInt32LittleEndian(row.AsSpan(table));
+            if (vtable < 0 || vtable + 4 > row.Length)
+                return null;
+
             var vtableBytes = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(vtable));
+            var tableBytes = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(vtable + 2));
+            if (vtableBytes < 4 || vtable + vtableBytes > row.Length)
+                return null;
 
             var slotPos = 4 + slot * 2;
-            if (slotPos + 2 > vtableBytes)
+            var fieldOffset = slotPos + 2 <= vtableBytes
+                ? BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(vtable + slotPos))
+                : (ushort)0;
+
+            if (fieldOffset != 0)
+            {
+                var fieldPos = table + fieldOffset;
+                if (fieldPos < 0 || fieldPos + valueBytes.Length > row.Length)
+                    return null;
+
+                var patched = (byte[])row.Clone();
+                valueBytes.CopyTo(patched.AsSpan(fieldPos));
+                return patched;
+            }
+
+            if (!insertIfMissing)
                 return null;
 
-            var fieldOffset = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(vtable + slotPos));
-            if (fieldOffset == 0)
+            // Absent field already evaluates to its default (0 / false) in FlatBuffers.
+            if (isDefaultValue)
+                return row;
+
+            var newFieldPos = AlignUp(row.Length, alignment);
+            var newFieldOffset = newFieldPos - table;
+            var newTableBytes = Math.Max((int)tableBytes, newFieldOffset + valueBytes.Length);
+            var newVtableBytes = Math.Max((int)vtableBytes, slotPos + 2);
+            var newVtablePos = AlignUp(newFieldPos + valueBytes.Length, 2);
+
+            // C# FlatBuffers reads vtable lengths and field offsets via signed Int16 (ByteBuffer.GetShort).
+            if (newFieldOffset <= 0 || newTableBytes > short.MaxValue || newVtableBytes > short.MaxValue)
                 return null;
 
-            var fieldPos = table + fieldOffset;
-            if (fieldPos < 0 || fieldPos >= row.Length)
-                return null;
+            var extended = new byte[newVtablePos + newVtableBytes];
+            row.CopyTo(extended, 0);
+            valueBytes.CopyTo(extended.AsSpan(newFieldPos));
 
-            var patched = (byte[])row.Clone();
-            patched[fieldPos] = value ? (byte)1 : (byte)0;
-            return patched;
+            BinaryPrimitives.WriteUInt16LittleEndian(extended.AsSpan(newVtablePos), (ushort)newVtableBytes);
+            BinaryPrimitives.WriteUInt16LittleEndian(extended.AsSpan(newVtablePos + 2), (ushort)newTableBytes);
+            if (vtableBytes > 4)
+                row.AsSpan(vtable + 4, vtableBytes - 4).CopyTo(extended.AsSpan(newVtablePos + 4));
+            BinaryPrimitives.WriteUInt16LittleEndian(extended.AsSpan(newVtablePos + slotPos), (ushort)newFieldOffset);
+
+            // Repoint table's signed vtable soffset to the appended vtable; table and all existing field/string/vector offsets stay untouched.
+            BinaryPrimitives.WriteInt32LittleEndian(extended.AsSpan(table), table - newVtablePos);
+            return extended;
+        }
+
+        private static int AlignUp(int value, int alignment)
+        {
+            var mask = alignment - 1;
+            return (value + mask) & ~mask;
         }
 
         private static int Follow(byte[] row, int pos) => pos + BinaryPrimitives.ReadInt32LittleEndian(row.AsSpan(pos));

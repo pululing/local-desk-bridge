@@ -147,7 +147,11 @@ namespace Shittim_Server.Managers
                 ConsumeFurnitureServerIdAndCounts = new()
             };
             var consumeResultData = await consumeHandler.BuildConsumeResult(context, account, consumeRequest);
-            var favorParcel = new ParcelResult(ParcelType.FavorExp, targetCharacter.UniqueId, consumeResultData.AccumulatedExp);
+            var favorExp = FavorExpService.CalculateGiftFavorExp(
+                excelTableService,
+                targetCharacter.UniqueId,
+                consumeResultData.ConsumedItemUniqueIdAndCounts);
+            var favorParcel = new ParcelResult(ParcelType.FavorExp, targetCharacter.UniqueId, favorExp);
             var parcelResolver = await parcelHandler.BuildParcel(context, account, favorParcel);
             await context.SaveChangesAsync();
 

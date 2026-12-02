@@ -33,6 +33,9 @@ tools/dotnet-install.ps1
 *.lnk
 *.pid
 launcher_settings.json
+cash_shop_schedule.json
+gacha_config.json
+recruit_schedule.json
 WebView2Data/
 .backup_shittim_git/
 **/Config/Config.json

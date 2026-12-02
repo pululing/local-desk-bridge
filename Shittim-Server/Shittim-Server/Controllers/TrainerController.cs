@@ -17,8 +17,50 @@ namespace Shittim_Server.Controllers;
 [AdminAuth]
 public class TrainerController : ControllerBase
 {
-    // Verified from 1.96.480345 ExcelDB.db (ItemDBSchema + LocalizeEtcDBSchema): UniqueId 23 = 神名文字碎片 (Eligma).
-    public const long EligmaItemUniqueId = 23;
+    // Verified from 1.96.480345 ExcelDB.db (ItemDBSchema + LocalizeEtcDBSchema + ShopDBSchema/GoodsDBSchema):
+    public const long EligmaItemUniqueId = 23;                // 神名文字碎片 (Eligma)
+    public const long RaidCoinItemUniqueId = 7;               // 總力戰硬幣 (Total Assault Coin)
+    public const long RaidCoinHighItemUniqueId = 9;           // 高級總力戰硬幣 (Rare Total Assault Coin)
+    public const long EliminateRaidCoinItemUniqueId = 70;     // 大決戰硬幣 (Grand Assault Coin)
+    public const long EliminateRaidCoinHighItemUniqueId = 71; // 高級大決戰硬幣 (Rare Grand Assault Coin)
+    public const long BeautifulBouquetItemUniqueId = 5997;    // 美麗的花束 (Beautiful Bouquet, StackableMax=999999)
+    // Verified from 1.96.480345 ExcelDB.db (EquipmentDBSchema, WeaponExpGrowthZ, StackableMax=999999):
+    public const long TitaniumFiringPinEquipmentUniqueId = 43; // 鈦製擊針 (Titanium Firing Pin)
+
+    // Verified from 1.96.480345 ExcelDB.db (ItemDBSchema, Item_Icon_Material_Selection_0..3, StackableMax=999999):
+    public static readonly long[] OopartsChoiceBoxItemIds =
+    [
+        150008, // 歐帕茲選擇箱1 (N)
+        150009, // 歐帕茲選擇箱2 (R)
+        150010, // 歐帕茲選擇箱3 (SR)
+        150011, // 歐帕茲選擇箱4 (SSR)
+    ];
+
+    // Verified from 1.96.480345 ExcelDB.db (ItemDBSchema, Equipment_Icon_Selection_Tier2..10_Piece, StackableMax=999999):
+    public static readonly long[] EquipmentBlueprintChoiceBoxItemIds =
+    [
+        150028, // T2裝備設計圖選擇箱
+        150029, // T3裝備設計圖選擇箱
+        150030, // T4裝備設計圖選擇箱
+        150031, // T5裝備設計圖選擇箱
+        150032, // T6裝備設計圖選擇箱
+        150033, // T7裝備設計圖選擇箱
+        150041, // T8裝備設計圖選擇箱
+        150045, // T9裝備設計圖選擇箱
+        150048, // T10裝備設計圖選擇箱
+    ];
+
+    private static readonly long[] TrackedQuickItemIds =
+    [
+        EligmaItemUniqueId,
+        RaidCoinItemUniqueId,
+        RaidCoinHighItemUniqueId,
+        EliminateRaidCoinItemUniqueId,
+        EliminateRaidCoinHighItemUniqueId,
+        BeautifulBouquetItemUniqueId,
+        .. OopartsChoiceBoxItemIds,
+        .. EquipmentBlueprintChoiceBoxItemIds,
+    ];
 
     private readonly IDbContextFactory<SchaleDataContext> _dbFactory;
     private readonly ExcelTableService _excel;
@@ -79,10 +121,35 @@ public class TrainerController : ControllerBase
         var currencyRows = await db.Currencies
             .Where(c => accountIds.Contains(c.AccountServerId))
             .ToDictionaryAsync(c => c.AccountServerId);
-        var eligmaRows = await db.Items
-            .Where(i => accountIds.Contains(i.AccountServerId) && i.UniqueId == EligmaItemUniqueId)
-            .GroupBy(i => i.AccountServerId)
-            .ToDictionaryAsync(g => g.Key, g => g.Sum(x => x.StackCount));
+        var trackedItemRows = await db.Items
+            .Where(i => accountIds.Contains(i.AccountServerId) && TrackedQuickItemIds.Contains(i.UniqueId))
+            .GroupBy(i => new { i.AccountServerId, i.UniqueId })
+            .Select(g => new { g.Key.AccountServerId, g.Key.UniqueId, Total = g.Sum(x => x.StackCount) })
+            .ToListAsync();
+        var trackedItemsByAccount = trackedItemRows
+            .GroupBy(x => x.AccountServerId)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.UniqueId, x => x.Total));
+
+        var furnitureTotalCount = _excel.GetTable<FurnitureExcelT>().Select(f => f.Id).Distinct().Count();
+        var furnitureOwnedRows = await db.Furnitures
+            .Where(f => accountIds.Contains(f.AccountServerId))
+            .Select(f => new { f.AccountServerId, f.UniqueId })
+            .Distinct()
+            .GroupBy(f => f.AccountServerId)
+            .Select(g => new { AccountServerId = g.Key, Count = g.Count() })
+            .ToListAsync();
+        var furnitureOwnedByAccount = furnitureOwnedRows.ToDictionary(x => x.AccountServerId, x => x.Count);
+
+        var trackedEquipmentRows = await db.Equipments
+            .Where(e => accountIds.Contains(e.AccountServerId)
+                && e.BoundCharacterServerId == 0
+                && e.UniqueId == TitaniumFiringPinEquipmentUniqueId)
+            .GroupBy(e => new { e.AccountServerId, e.UniqueId })
+            .Select(g => new { g.Key.AccountServerId, g.Key.UniqueId, Total = g.Sum(x => x.StackCount) })
+            .ToListAsync();
+        var trackedEquipmentsByAccount = trackedEquipmentRows
+            .GroupBy(x => x.AccountServerId)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.UniqueId, x => x.Total));
 
         var cfg = Config.Instance.ServerConfiguration;
         return Ok(new
@@ -94,17 +161,33 @@ public class TrainerController : ControllerBase
             unlimitedCashShop = TrainerStateService.UnlimitedCashShop,
             enabledEventsCount = EventScheduleService.Enabled.Count,
             enabledRecruitsCount = RecruitScheduleService.Enabled.Count,
+            shelveAllCashShop = CashShopScheduleService.ShelveAll,
+            shelvedCashShopCount = CashShopScheduleService.LastShelvedCount,
+            furnitureTotalCount,
             accounts = accounts.Select(a =>
             {
                 currencyRows.TryGetValue(a.ServerId, out var c);
-                eligmaRows.TryGetValue(a.ServerId, out var eligmaCount);
+                trackedItemsByAccount.TryGetValue(a.ServerId, out var itemMap);
+                trackedEquipmentsByAccount.TryGetValue(a.ServerId, out var equipMap);
+                long ItemStack(long id) => itemMap != null && itemMap.TryGetValue(id, out var v) ? v : 0L;
+                long EquipStack(long id) => equipMap != null && equipMap.TryGetValue(id, out var v) ? v : 0L;
                 return new
                 {
                     serverId = a.ServerId,
                     nickname = a.Nickname,
                     level = a.Level,
                     exp = a.Exp,
-                    eligma = eligmaCount,
+                    eligma = ItemStack(EligmaItemUniqueId),
+                    raidCoin = ItemStack(RaidCoinItemUniqueId),
+                    raidCoinHigh = ItemStack(RaidCoinHighItemUniqueId),
+                    eliminateRaidCoin = ItemStack(EliminateRaidCoinItemUniqueId),
+                    eliminateRaidCoinHigh = ItemStack(EliminateRaidCoinHighItemUniqueId),
+                    beautifulBouquet = ItemStack(BeautifulBouquetItemUniqueId),
+                    titaniumFiringPin = EquipStack(TitaniumFiringPinEquipmentUniqueId),
+                    oopartsChoiceBoxes = OopartsChoiceBoxItemIds.ToDictionary(id => id.ToString(), ItemStack),
+                    equipmentChoiceBoxes = EquipmentBlueprintChoiceBoxItemIds.ToDictionary(id => id.ToString(), ItemStack),
+                    furnitureOwnedCount = furnitureOwnedByAccount.GetValueOrDefault(a.ServerId, 0),
+                    furnitureTotalCount,
                     raidSeasonId = a.ContentInfo.RaidDataInfo.SeasonId,
                     eliminateRaidSeasonId = a.ContentInfo.EliminateRaidDataInfo.SeasonId,
                     tadSeasonId = a.ContentInfo.TimeAttackDungeonDataInfo.SeasonId,
@@ -260,6 +343,255 @@ public class TrainerController : ControllerBase
 
         await db.SaveChangesAsync();
         return Ok(new { success = true, itemUniqueId = targetItemId, stackCount = item.StackCount });
+    }
+
+    public sealed class BatchItemStackRequest
+    {
+        public long AccountServerId { get; set; }
+        public Dictionary<long, long> Items { get; set; } = new();
+        public bool SetExact { get; set; } = true;
+    }
+
+    [HttpPost("/api/trainer/items/batch")]
+    public async Task<IActionResult> SetItemStacksBatch([FromBody] BatchItemStackRequest request)
+    {
+        if (request == null || request.AccountServerId <= 0 || request.Items == null || request.Items.Count == 0)
+            return BadRequest(new { error = "AccountServerId and Items are required" });
+
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.ServerId == request.AccountServerId);
+        if (account == null)
+            return NotFound(new { error = "Account not found" });
+
+        var itemExcelsById = _excel.GetTable<ItemExcelT>()
+            .GroupBy(x => x.Id)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var updated = new Dictionary<long, long>();
+        foreach (var (itemUniqueId, rawAmount) in request.Items)
+        {
+            if (itemUniqueId <= 0)
+                continue;
+
+            var maxStack = itemExcelsById.TryGetValue(itemUniqueId, out var itemExcel) && itemExcel.StackableMax > 0
+                ? (long)itemExcel.StackableMax
+                : 999_999L;
+
+            var existingRows = await db.Items
+                .Where(i => i.AccountServerId == request.AccountServerId && i.UniqueId == itemUniqueId)
+                .OrderBy(i => i.ServerId)
+                .ToListAsync();
+
+            var currentTotal = existingRows.Sum(i => i.StackCount);
+            var target = request.SetExact
+                ? Math.Clamp(rawAmount, 0L, maxStack)
+                : Math.Clamp(currentTotal + rawAmount, 0L, maxStack);
+
+            if (existingRows.Count == 0)
+            {
+                if (target > 0)
+                {
+                    db.Items.Add(new ItemDBServer
+                    {
+                        AccountServerId = request.AccountServerId,
+                        UniqueId = itemUniqueId,
+                        StackCount = target
+                    });
+                }
+                updated[itemUniqueId] = target;
+            }
+            else
+            {
+                var primary = existingRows[0];
+                if (existingRows.Count > 1)
+                    db.Items.RemoveRange(existingRows.Skip(1));
+
+                if (target <= 0)
+                {
+                    db.Items.Remove(primary);
+                    updated[itemUniqueId] = 0;
+                }
+                else
+                {
+                    primary.StackCount = target;
+                    updated[itemUniqueId] = target;
+                }
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { success = true, items = updated });
+    }
+
+    public sealed class BatchEquipmentStackRequest
+    {
+        public long AccountServerId { get; set; }
+        public Dictionary<long, long> Equipments { get; set; } = new();
+        public bool SetExact { get; set; } = true;
+    }
+
+    [HttpPost("/api/trainer/equipments/batch")]
+    public async Task<IActionResult> SetEquipmentStacksBatch([FromBody] BatchEquipmentStackRequest request)
+    {
+        if (request == null || request.AccountServerId <= 0 || request.Equipments == null || request.Equipments.Count == 0)
+            return BadRequest(new { error = "AccountServerId and Equipments are required" });
+
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.ServerId == request.AccountServerId);
+        if (account == null)
+            return NotFound(new { error = "Account not found" });
+
+        var equipExcelsById = _excel.GetTable<EquipmentExcelT>()
+            .GroupBy(x => x.Id)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var updated = new Dictionary<long, long>();
+        foreach (var (equipUniqueId, rawAmount) in request.Equipments)
+        {
+            if (equipUniqueId <= 0)
+                continue;
+
+            var maxStack = equipExcelsById.TryGetValue(equipUniqueId, out var equipExcel) && equipExcel.StackableMax > 0
+                ? (long)equipExcel.StackableMax
+                : 999_999L;
+
+            // Only touch unbound inventory stacks (BoundCharacterServerId == 0) so equipped student gear stays untouched.
+            var existingRows = await db.Equipments
+                .Where(e => e.AccountServerId == request.AccountServerId
+                    && e.UniqueId == equipUniqueId
+                    && e.BoundCharacterServerId == 0)
+                .OrderBy(e => e.ServerId)
+                .ToListAsync();
+
+            var currentTotal = existingRows.Sum(e => e.StackCount);
+            var target = request.SetExact
+                ? Math.Clamp(rawAmount, 0L, maxStack)
+                : Math.Clamp(currentTotal + rawAmount, 0L, maxStack);
+
+            if (existingRows.Count == 0)
+            {
+                if (target > 0)
+                {
+                    db.Equipments.Add(new EquipmentDBServer
+                    {
+                        AccountServerId = request.AccountServerId,
+                        UniqueId = equipUniqueId,
+                        StackCount = target,
+                        BoundCharacterServerId = 0
+                    });
+                }
+                updated[equipUniqueId] = target;
+            }
+            else
+            {
+                var primary = existingRows[0];
+                if (existingRows.Count > 1)
+                    db.Equipments.RemoveRange(existingRows.Skip(1));
+
+                if (target <= 0)
+                {
+                    db.Equipments.Remove(primary);
+                    updated[equipUniqueId] = 0;
+                }
+                else
+                {
+                    primary.StackCount = target;
+                    updated[equipUniqueId] = target;
+                }
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { success = true, equipments = updated });
+    }
+
+    public sealed class UnlockAllFurnituresRequest
+    {
+        public long AccountServerId { get; set; }
+        public long StackCount { get; set; } = 99;
+        public bool SetExact { get; set; } = false;
+    }
+
+    [HttpPost("/api/trainer/furnitures/unlock-all")]
+    public async Task<IActionResult> UnlockAllFurnitures([FromBody] UnlockAllFurnituresRequest request)
+    {
+        if (request == null || request.AccountServerId <= 0)
+            return BadRequest(new { error = "AccountServerId is required" });
+
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.ServerId == request.AccountServerId);
+        if (account == null)
+            return NotFound(new { error = "Account not found" });
+
+        var furnitureExcels = _excel.GetTable<FurnitureExcelT>()
+            .GroupBy(f => f.Id)
+            .Select(g => g.First())
+            .ToList();
+        if (furnitureExcels.Count == 0)
+            return BadRequest(new { error = "FurnitureExcel loaded empty" });
+
+        var requestedStack = request.StackCount <= 0 ? 99L : request.StackCount;
+
+        // Only update/add Inventory stacks so furniture already placed in Cafe 1/2 (Floor/WallLeft/WallRight) stays untouched.
+        var existingInventory = await db.Furnitures
+            .Where(f => f.AccountServerId == account.ServerId
+                && f.Location == FurnitureLocation.Inventory
+                && f.CafeDBId == 0
+                && f.ItemDeploySequence == 0)
+            .OrderBy(f => f.ServerId)
+            .ToListAsync();
+        var inventoryByUniqueId = existingInventory
+            .GroupBy(f => f.UniqueId)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var addedCount = 0;
+        var updatedCount = 0;
+        foreach (var excel in furnitureExcels)
+        {
+            var maxStack = excel.StackableMax > 0 ? (long)excel.StackableMax : 9999L;
+            var target = Math.Clamp(requestedStack, 1L, maxStack);
+
+            if (inventoryByUniqueId.TryGetValue(excel.Id, out var existing))
+            {
+                var next = request.SetExact ? target : Math.Max(existing.StackCount, target);
+                if (existing.StackCount != next)
+                {
+                    existing.StackCount = next;
+                    updatedCount++;
+                }
+            }
+            else
+            {
+                db.Furnitures.Add(new FurnitureDBServer
+                {
+                    AccountServerId = account.ServerId,
+                    UniqueId = excel.Id,
+                    Location = FurnitureLocation.Inventory,
+                    CafeDBId = 0,
+                    ItemDeploySequence = 0,
+                    StackCount = target
+                });
+                addedCount++;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        var ownedUniqueCount = await db.Furnitures
+            .Where(f => f.AccountServerId == account.ServerId)
+            .Select(f => f.UniqueId)
+            .Distinct()
+            .CountAsync();
+
+        return Ok(new
+        {
+            success = true,
+            totalFurnitures = furnitureExcels.Count,
+            addedCount,
+            updatedCount,
+            ownedUniqueCount,
+            stackCount = requestedStack
+        });
     }
 
     [HttpGet("/api/trainer/raids")]
@@ -840,6 +1172,32 @@ public class TrainerController : ControllerBase
         }
 
         return Ok(rows.OrderBy(r => r.id == BillingHandler.FesSelectTicketItemId ? 0L : r.id).Take(Math.Clamp(limit, 1, 1000)).ToList());
+    }
+
+    public sealed class CashShopShelfRequest
+    {
+        public bool ShelveAll { get; set; } = true;
+    }
+
+    [HttpPost("/api/trainer/cashshop/shelf")]
+    public IActionResult SetCashShopShelf([FromBody] CashShopShelfRequest? request)
+    {
+        try
+        {
+            var shelveAll = request?.ShelveAll ?? true;
+            var written = CashShopScheduleService.Set(shelveAll, _excel);
+            return Ok(new
+            {
+                success = true,
+                shelveAll = CashShopScheduleService.ShelveAll,
+                rows = written,
+                shelvedCount = CashShopScheduleService.LastShelvedCount
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.GetBaseException().Message });
+        }
     }
 
     public sealed class GrantCashShopRequest

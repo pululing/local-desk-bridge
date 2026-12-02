@@ -45,6 +45,7 @@ namespace Shittim.CLI
                 Shittim_Server.Services.ServerNoticeService.Load();
                 Shittim_Server.Services.EventScheduleService.Load();
                 Shittim_Server.Services.RecruitScheduleService.Load();
+                Shittim_Server.Services.CashShopScheduleService.Load();
                 Shittim_Server.Services.WorldRaidService.Load();
 
                 Shittim_Server.Core.Diagnostics.GatewayWireLog.Configure(
@@ -230,6 +231,17 @@ namespace Shittim.CLI
                                 Shittim_Server.Services.RecruitScheduleService.Set(allPlayable, excelService);
                         }
                         catch (Exception ex) { Log.Warning(ex, "Could not enable default playable recruit banners"); }
+                    }
+
+                    if (Shittim_Server.Services.CashShopScheduleService.Configured)
+                    {
+                        try { Shittim_Server.Services.CashShopScheduleService.Apply(excelService); }
+                        catch (Exception ex) { Log.Warning(ex, "Could not re-apply the cash shop shelf override"); }
+                    }
+                    else
+                    {
+                        try { Shittim_Server.Services.CashShopScheduleService.Set(shelveAll: true, excelService); }
+                        catch (Exception ex) { Log.Warning(ex, "Could not shelve all purchasable cash shop packages"); }
                     }
 
                     if (console)

@@ -337,9 +337,14 @@ public class CafeManager
     public async Task<(ConsumeResultDB, ParcelResultDB)> CafeGiveGift(
         SchaleDataContext context, AccountDBServer account, CafeGiveGiftRequest req)
     {
-        var character = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.UniqueId == req.CharacterUniqueId);
+        var character = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.UniqueId == req.CharacterUniqueId)
+            ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
         var consumeResultData = await _consumeHandler.BuildConsumeResult(context, account, req.ConsumeRequestDB);
-        var favorParcel = new ParcelResult(ParcelType.FavorExp, character.UniqueId, consumeResultData.AccumulatedExp);
+        var favorExp = FavorExpService.CalculateGiftFavorExp(
+            _excelTableService,
+            character.UniqueId,
+            consumeResultData.ConsumedItemUniqueIdAndCounts);
+        var favorParcel = new ParcelResult(ParcelType.FavorExp, character.UniqueId, favorExp);
         var parcelResolver = await _parcelHandler.BuildParcel(context, account, favorParcel);
 
         return (consumeResultData.ConsumeResult, parcelResolver.ParcelResult);

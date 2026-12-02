@@ -62,6 +62,7 @@ public class ConsumeHandler
 public class ConsumeResultDatas
 {
     public long AccumulatedExp { get; set; }
+    public Dictionary<long, long> ConsumedItemUniqueIdAndCounts { get; } = new();
     public ParcelResultDB ParcelResult { get; set; } = new()
     {
         EquipmentDBs = new Dictionary<long, EquipmentDB>(),
@@ -184,10 +185,12 @@ public class ConsumeResolver
             var itemExcel = itemExcels.FirstOrDefault(x => x.Id == item.UniqueId);
             long levelUpFeedExp = itemExcel?.StackableFunction ?? 0;
 
-            if (item.StackCount >= consumeData.Value)
+            if (consumeData.Value > 0 && item.StackCount >= consumeData.Value)
             {
                 item.StackCount -= consumeData.Value;
                 ConsumeResultData.AccumulatedExp += levelUpFeedExp * consumeData.Value;
+                ConsumeResultData.ConsumedItemUniqueIdAndCounts[item.UniqueId] =
+                    ConsumeResultData.ConsumedItemUniqueIdAndCounts.GetValueOrDefault(item.UniqueId) + consumeData.Value;
                 Context.Items.Update(item);
 
                 if (item.StackCount <= 0)

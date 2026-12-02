@@ -531,7 +531,16 @@ public class ShopHandler : ProtocolHandlerBase
 
         if (consumeParcels.Count > 0)
         {
-            await _parcelHandler.BuildParcel(db, account, consumeParcels, isConsume: true);
+            var consumeResolver = await _parcelHandler.BuildParcel(db, account, consumeParcels, isConsume: true);
+            if (consumeResolver.ParcelResult.RemovedItemIds.Count > 0 || consumeResolver.ParcelResult.ItemDBs.Count > 0)
+            {
+                // Item-priced shops (Raid / EliminateRaid coins, event currency, etc.) sync spent item stacks via ConsumeResultDB.
+                response.ConsumeResultDB = new ConsumeResultDB
+                {
+                    RemovedItemServerIds = consumeResolver.ParcelResult.RemovedItemIds,
+                    UsedItemServerIdAndRemainingCounts = consumeResolver.ParcelResult.ItemDBs.ToDictionary(x => x.Key, x => x.Value.StackCount)
+                };
+            }
         }
 
         var parcelResultDB = new ParcelResultDB();
@@ -550,16 +559,17 @@ public class ShopHandler : ProtocolHandlerBase
 
         purchaseHistory.PurchaseCount += request.PurchaseCount;
 
+        var isUnlimited = ShopManager.IsUnlimitedCategory(shopExcel.CategoryType);
         response.ShopProductDB = new ShopProductDB
         {
             ShopExcelId = request.ShopUniqueId,
             Category = shopExcel.CategoryType,
             DisplayOrder = shopExcel.DisplayOrder,
-            PurchaseCount = TrainerStateService.UnlimitedShop ? 0 : purchaseHistory.PurchaseCount,
-            SoldOut = !TrainerStateService.UnlimitedShop
+            PurchaseCount = isUnlimited ? 0 : purchaseHistory.PurchaseCount,
+            SoldOut = !isUnlimited
                 && shopExcel.PurchaseCountLimit > 0
                 && purchaseHistory.PurchaseCount >= shopExcel.PurchaseCountLimit,
-            PurchaseCountLimit = TrainerStateService.UnlimitedShop ? 0 : shopExcel.PurchaseCountLimit
+            PurchaseCountLimit = ShopManager.ResolveEffectivePurchaseCountLimit(shopExcel)
             // No Price - official omits it (see ShopManager.GetShopList).
         };
 

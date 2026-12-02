@@ -405,12 +405,14 @@ public class ShopManager
 
         var (rateUpSSRRate, fesSSRRate, limitedSSRRate, permanentSSRRate, SRRate, isSelector) = GachaService.InitializeGachaRates(characterBanner.CategoryType);
 
-        var guaranteedCharIdOnce = Core.GachaCommand.GetGuaranteedCharacterId();
+        var guaranteedCharIdOnce = gachaAmount > 0
+            ? Core.GachaCommand.TryTakeGuaranteedCharacterId(id => _characterExcels.GetCharacter(id) != null)
+            : null;
         bool guaranteedUsed = false;
 
         if (guaranteedCharIdOnce.HasValue)
         {
-            Console.WriteLine($"[ShopManager] Guaranteed character active: {guaranteedCharIdOnce.Value}");
+            Console.WriteLine($"[ShopManager] Guaranteed character active (single-use, consumed): {guaranteedCharIdOnce.Value}");
         }
 
         // For guaranteed 3-star banners (Start Dash I/II, PC-Only 3*, Special Limited 3*, Attribute/Academy 3*, etc.)
@@ -899,6 +901,23 @@ public class ShopManager
         return result;
     }
 
+    public const long RaidShopPurchaseCountLimit = 500;
+
+    public static bool IsUnlimitedCategory(ShopCategoryType category) =>
+        TrainerStateService.UnlimitedShop
+        || category is ShopCategoryType.Raid or ShopCategoryType.EliminateRaid;
+
+    public static long ResolveEffectivePurchaseCountLimit(ShopExcelT product)
+    {
+        if (product.CategoryType is ShopCategoryType.Raid or ShopCategoryType.EliminateRaid)
+            return RaidShopPurchaseCountLimit;
+
+        if (TrainerStateService.UnlimitedShop && product.CategoryType != ShopCategoryType.SecretStone)
+            return 0;
+
+        return product.PurchaseCountLimit;
+    }
+
     public async Task<List<ShopInfoDB>> GetShopList(
         SchaleDataContext context,
         AccountDBServer account,
@@ -926,15 +945,15 @@ public class ShopManager
                         ? history.PurchaseCount
                         : 0;
 
-                var isSecretStone = product.CategoryType == ShopCategoryType.SecretStone;
+                var isUnlimited = IsUnlimitedCategory(product.CategoryType);
                 ShopProductList.Add(new ShopProductDB
                 {
                     ShopExcelId = product.Id,
                     Category = product.CategoryType,
                     DisplayOrder = product.DisplayOrder,
-                    PurchaseCount = TrainerStateService.UnlimitedShop ? 0 : purchased,
-                    SoldOut = !TrainerStateService.UnlimitedShop && product.PurchaseCountLimit > 0 && purchased >= product.PurchaseCountLimit,
-                    PurchaseCountLimit = TrainerStateService.UnlimitedShop && !isSecretStone ? 0 : product.PurchaseCountLimit,
+                    PurchaseCount = isUnlimited ? 0 : purchased,
+                    SoldOut = !isUnlimited && product.PurchaseCountLimit > 0 && purchased >= product.PurchaseCountLimit,
+                    PurchaseCountLimit = ResolveEffectivePurchaseCountLimit(product),
                     ProductType = ShopProductType.General
                     // No Price: across 876 products in the official Shop_List captures the key appears exactly once, and that one response came from our own local server.
                 });
@@ -987,7 +1006,7 @@ public class ShopManager
             history.PeriodStart = periodStart;
         }
 
-        if (!TrainerStateService.UnlimitedShop
+        if (!IsUnlimitedCategory(shopExcel.CategoryType)
             && shopExcel.PurchaseCountLimit > 0
             && history.PurchaseCount + purchaseCount > shopExcel.PurchaseCountLimit)
         {

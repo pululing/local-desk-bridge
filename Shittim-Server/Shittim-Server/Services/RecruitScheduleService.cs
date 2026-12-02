@@ -434,7 +434,7 @@ public static class RecruitScheduleService
         return best;
     }
 
-    private static void ApplyKey(SqliteConnection conn)
+    internal static void ApplyKey(SqliteConnection conn)
     {
         var key = Environment.GetEnvironmentVariable("SHITTIM_EXCELDB_SQLCIPHER_KEY");
         if (string.IsNullOrWhiteSpace(key))
@@ -445,7 +445,7 @@ public static class RecruitScheduleService
         cmd.ExecuteNonQuery();
     }
 
-    private static string GetExcelDbPath()
+    internal static string GetExcelDbPath()
     {
         var configured = Environment.GetEnvironmentVariable("SHITTIM_CLIENT_EXCELDB_PATH");
         if (string.IsNullOrWhiteSpace(configured))

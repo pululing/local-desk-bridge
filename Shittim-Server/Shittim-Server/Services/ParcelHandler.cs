@@ -23,6 +23,7 @@ public class ParcelHandler
     private readonly List<ExpLevelData> _academyLocationExpData;
 
     private readonly List<CharacterExcelT> _characterExcels;
+    private readonly List<CharacterTranscendenceExcelT> _characterTranscendenceExcels;
     private readonly List<AccountLevelExcelT> _accountLevelExcels;
     private readonly List<GachaElementExcelT> _gachaElementExcels;
     private readonly List<CostumeExcelT> _costumeExcels;
@@ -38,6 +39,7 @@ public class ParcelHandler
         var academyLocationLevelExcel = _excelService.GetTable<AcademyLocationRankExcelT>();
 
         _characterExcels = _excelService.GetTable<CharacterExcelT>().GetReleaseCharacters();
+        _characterTranscendenceExcels = _excelService.GetTable<CharacterTranscendenceExcelT>();
         _accountLevelExcels = _excelService.GetTable<AccountLevelExcelT>();
         _gachaElementExcels = _excelService.GetTable<GachaElementExcelT>();
         _costumeExcels = _excelService.GetTable<CostumeExcelT>();
@@ -121,7 +123,7 @@ public class ParcelHandler
                         await parcelResolver.UpdateCharacterExp(parcel, _characterExpData);
                         break;
                     case ParcelType.FavorExp:
-                        await parcelResolver.UpdateFavorCharacter(parcel, _favorExpData);
+                        await parcelResolver.UpdateFavorCharacter(parcel, _favorExpData, _characterTranscendenceExcels);
                         break;
                     case ParcelType.TSS:
                         Log.Debug("TSS is not supported");

@@ -7,9 +7,10 @@ public static class MathService
     /// <summary>One whole unit on the basis-point scale the excels denominate ratios in.</summary>
     private const long BasisPointScale = 10000L;
 
-    public static (int, long) CalculateLevelExp(int currentLevel, long currentExp, long addedExp, List<ExpLevelData> expLevelDatas)
+    public static (int, long) CalculateLevelExp(int currentLevel, long currentExp, long addedExp, List<ExpLevelData> expLevelDatas, int? maxLevelOverride = null)
     {
-        int maxLevel = expLevelDatas.Max(d => d.Level);
+        int tableMax = expLevelDatas.Max(d => d.Level);
+        int maxLevel = maxLevelOverride.HasValue ? Math.Min(tableMax, maxLevelOverride.Value) : tableMax;
 
         if (currentLevel >= maxLevel)
             return (maxLevel, 0);
